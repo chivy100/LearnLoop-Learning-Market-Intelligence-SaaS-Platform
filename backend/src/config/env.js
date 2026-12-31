@@ -117,6 +117,9 @@ export const envSchema = z
     PORT: z.coerce.number().int().min(1).max(65535),
 
     TRUST_PROXY: z.union([z.boolean(), z.string()]).transform(parseStrictBoolean),
+    // The operator's statement that exactly one server process runs behind a proxy on this machine.
+    // Request limits and repeat protection live in that process's memory.
+    LEARNLOOP_SINGLE_PROCESS: z.union([z.boolean(), z.string()]).default('false').transform(parseStrictBoolean),
     CORS_ALLOWED_ORIGINS: z.string().transform(parseExactOriginList),
 
     MYSQL_HOST: z.string().trim().min(1),

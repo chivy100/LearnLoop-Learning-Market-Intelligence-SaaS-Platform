@@ -3,6 +3,7 @@
 //   node scripts/server.mjs init          --admin <mysql option file> --confirm-database learnloop_prod
 //   node scripts/server.mjs migrate       --admin <mysql option file> --confirm-database learnloop_prod
 //   node scripts/server.mjs first-admin
+//   node scripts/server.mjs approve-admin
 //   node scripts/server.mjs backup        --admin <mysql option file> --out <folder> [--keep-days 14]
 //   node scripts/server.mjs verify-backup --admin <mysql option file> --from <backup folder>
 //   node scripts/server.mjs restore       --admin <mysql option file> --from <backup folder> --confirm-database learnloop_prod
@@ -127,7 +128,8 @@ function migrate() {
     for (const profile of later ? ['g6-domain'] : ['g5-foundation', 'g6-domain']) {
       const grants = forTarget(node(['scripts/uat.mjs', 'migrator-grants', profile], root));
       sql(env, `${revoke}\n${grants}`);
-      console.log(node([`--env-file=${envFile}`, 'src/cli/migrate.js', '--profile', profile, '--database', DATABASE, '--apply', '--confirm-database', DATABASE], path.join(root, 'backend')));
+      const account = env.MYSQL_MIGRATOR_USER ? {} : { MYSQL_MIGRATOR_USER: 'learnloop_migrator' };
+      console.log(node([`--env-file=${envFile}`, 'src/cli/migrate.js', '--profile', profile, '--database', DATABASE, '--apply', '--confirm-database', DATABASE], path.join(root, 'backend'), account));
     }
   } finally {
     sql(env, revoke);
@@ -136,19 +138,22 @@ function migrate() {
   console.log(`${DATABASE} is up to date.`);
 }
 
-function firstAdmin() {
+/** The interactive account commands, told that they are run on the server itself. */
+function operatorCommand(script) {
   settings();
-  const child = spawn(process.execPath, [`--env-file=${envFile}`, 'src/cli/bootstrap-admin.js'],
+  const child = spawn(process.execPath, [`--env-file=${envFile}`, script],
     { cwd: path.join(root, 'backend'), env: { ...childEnv(), LEARNLOOP_SERVER_BOOTSTRAP: '1' }, stdio: 'inherit' });
   child.on('exit', (code) => { process.exitCode = code ?? 1; });
 }
+const firstAdmin = () => operatorCommand('src/cli/bootstrap-admin.js');
+const approveAdmin = () => operatorCommand('src/cli/platform-operator.js');
 
 const storageFolder = (env) => path.resolve(root, env.FILE_STORAGE_DIR || 'storage');
 
 function tableCounts(env, database) {
-  const tables = sql(env, `SELECT table_name FROM information_schema.tables WHERE table_schema = '${database}' AND table_type = 'BASE TABLE' ORDER BY table_name;`).split('\n').filter(Boolean);
+  const tables = sql(env, `SELECT table_name FROM information_schema.tables WHERE table_schema = '${database}' AND table_type = 'BASE TABLE' ORDER BY table_name;`).split(/\r?\n/).filter(Boolean);
   const query = tables.map((table) => `SELECT '${table}', COUNT(*) FROM \`${table}\``).join(' UNION ALL ');
-  return Object.fromEntries(sql(env, `${query};`, database).split('\n').map((line) => { const [table, count] = line.split('\t'); return [table.trim(), Number(count)]; }));
+  return Object.fromEntries(sql(env, `${query};`, database).split(/\r?\n/).map((line) => { const [table, count] = line.split('\t'); return [table.trim(), Number(count)]; }));
 }
 
 const objectCounts = (env, database) => ({
@@ -260,8 +265,8 @@ async function restore() {
   console.log(`Restored ${DATABASE} and ${opened.manifest.files.length} uploaded files from ${opened.folder}`);
 }
 
-const commands = { init, migrate, 'first-admin': firstAdmin, backup, 'verify-backup': verifyBackup, restore };
-if (!commands[command]) fail('Usage: node scripts/server.mjs init|migrate|first-admin|backup|verify-backup|restore (see docs/operations.md)');
+const commands = { init, migrate, 'first-admin': firstAdmin, 'approve-admin': approveAdmin, backup, 'verify-backup': verifyBackup, restore };
+if (!commands[command]) fail('Usage: node scripts/server.mjs init|migrate|first-admin|approve-admin|backup|verify-backup|restore (see docs/operations.md)');
 try {
   await commands[command]();
 } catch (error) {

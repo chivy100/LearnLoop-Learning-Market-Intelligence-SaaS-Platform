@@ -30,7 +30,8 @@ export function createFoundationApp({
 
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', config?.TRUST_PROXY ?? false);
+  // Only a proxy on this machine may say who the client is; an address sent by anyone else is ignored.
+  app.set('trust proxy', config?.TRUST_PROXY ? 'loopback' : false);
 
   app.use(requestIdMiddleware);
   if (accessLog && logger) app.use(createAccessLogMiddleware({ logger, onlyProblems: accessLog === 'problems' }));

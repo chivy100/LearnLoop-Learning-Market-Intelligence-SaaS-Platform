@@ -11,6 +11,18 @@ export const cliBootstrapInputSchema = z.strictObject({
 });
 
 /**
+ * A command run on a real server through scripts/server.mjs, which sets the flag. The settings
+ * must also describe a deployed server with its database on the same machine.
+ */
+export function isServerOperatorRun(env) {
+  return env.LEARNLOOP_SERVER_BOOTSTRAP === '1'
+    && ['staging', 'production'].includes(String(env.APP_ENV ?? '').trim().toLowerCase())
+    && String(env.NODE_ENV ?? '').trim().toLowerCase() === 'production'
+    && String(env.MYSQL_DATABASE ?? '').trim().toLowerCase() === 'learnloop_prod'
+    && ['localhost', '127.0.0.1', '::1'].includes(String(env.MYSQL_HOST ?? '').trim().toLowerCase());
+}
+
+/**
  * Pure preflight guard:
  * - Fail-closed in production unless explicit non-default break-glass authorization is handled separately
  * - Enforces approved 15..128 Unicode code-point NFC password policy + internal/context-specific blocklist

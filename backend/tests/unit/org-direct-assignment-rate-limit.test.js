@@ -278,4 +278,9 @@ test('[PURE UNIT] default direct-assignment composition refuses unapproved trust
     () => createAppRuntime({ config: { APP_ENV: 'development', TRUST_PROXY: true } }),
     /only for Development\/Academic-Demo/,
   );
+  // A deployed server needs every part of the single-process statement.
+  const single = { APP_ENV: 'production', TRUST_PROXY: true, LEARNLOOP_SINGLE_PROCESS: true, HOST: '127.0.0.1' };
+  for (const change of [{ LEARNLOOP_SINGLE_PROCESS: false }, { TRUST_PROXY: false }, { HOST: '0.0.0.0' }]) {
+    assert.throws(() => createAppRuntime({ config: { ...single, ...change } }), /only for Development\/Academic-Demo/);
+  }
 });

@@ -5,6 +5,7 @@ import { parseEnv } from '../config/env.js';
 import { createDbGateway } from '../db/gateway.js';
 import { AppError } from '../shared/errors/app-error.js';
 import { createAuditWriter } from '../modules/trust-governance/audit-writer.js';
+import { isServerOperatorRun } from './bootstrap-admin-guard.js';
 import { completeIfApproved, lockRequest, requestState } from '../modules/trust-governance/platform-governance.service.js';
 
 /**
@@ -60,7 +61,7 @@ export async function runPlatformOperatorCli({ env = process.env, argv = process
   if (argv.length > 0) throw new AppError({ statusCode: 400, code: 'BOOTSTRAP_ARGV_FORBIDDEN', message: 'This command accepts no command-line values' });
   const local = env.APP_ENV === 'development' && env.NODE_ENV === 'development' && env.MYSQL_DATABASE === 'learnloop_dev'
     && ['localhost', '127.0.0.1', '::1'].includes(env.MYSQL_HOST) && env.MYSQL_USER === 'learnloop_app';
-  if (!local) throw new AppError({ statusCode: 403, code: 'BOOTSTRAP_LOCAL_ENV_REQUIRED', message: 'Local development environment is required' });
+  if (!local && !(isServerOperatorRun(env) && env.MYSQL_USER === 'learnloop_app')) throw new AppError({ statusCode: 403, code: 'BOOTSTRAP_LOCAL_ENV_REQUIRED', message: 'Local development environment is required' });
   if (!stdin.isTTY) throw new AppError({ statusCode: 400, code: 'BOOTSTRAP_TTY_REQUIRED', message: 'An interactive terminal is required' });
   const ask = async (prompt) => {
     const readline = createInterface({ input: stdin, output: stdout });

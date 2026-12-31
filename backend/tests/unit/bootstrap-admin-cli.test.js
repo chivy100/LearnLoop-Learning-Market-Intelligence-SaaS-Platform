@@ -1,3 +1,4 @@
+import { runPlatformOperatorCli } from '../../src/cli/platform-operator.js';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import test from 'node:test';
@@ -127,6 +128,16 @@ test('a real server can create its first admin only with the server flag and the
   await assert.rejects(() => run(serverEnv), /asked/);
   for (const change of [{ LEARNLOOP_SERVER_BOOTSTRAP: undefined }, { MYSQL_DATABASE: 'learnloop_dev' }, { MYSQL_HOST: 'db.example.invalid' }, { NODE_ENV: 'development' }]) {
     await assert.rejects(() => run({ ...serverEnv, ...change }), (error) => error.code === 'BOOTSTRAP_LOCAL_ENV_REQUIRED');
+  }
+});
+
+test('the operator approval accepts a real server only through the server flag', async () => {
+  const env = { APP_ENV: 'production', NODE_ENV: 'production', MYSQL_DATABASE: 'learnloop_prod', MYSQL_HOST: '127.0.0.1', MYSQL_USER: 'learnloop_app', LEARNLOOP_SERVER_BOOTSTRAP: '1' };
+  const run = (change) => runPlatformOperatorCli({ env: { ...env, ...change }, argv: [], stdin: { isTTY: false }, stdout: { write() {} } });
+  // Reaching the terminal check shows the environment was accepted.
+  await assert.rejects(() => run({}), { code: 'BOOTSTRAP_TTY_REQUIRED' });
+  for (const change of [{ LEARNLOOP_SERVER_BOOTSTRAP: undefined }, { MYSQL_DATABASE: 'learnloop_dev' }, { MYSQL_USER: 'root' }]) {
+    await assert.rejects(() => run(change), { code: 'BOOTSTRAP_LOCAL_ENV_REQUIRED' });
   }
 });
 

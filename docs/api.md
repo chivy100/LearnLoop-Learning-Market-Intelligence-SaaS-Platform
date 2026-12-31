@@ -87,7 +87,7 @@ Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop.
 ### 3.2. Identity, Session, Contexts & Account Owner
 | Method | Path | Auth | Mô tả |
 |---|---|---|---|
-| `POST` | `/api/v1/auth/register` | Public | Đăng ký tài khoản (`Password Policy V1`); `data.verificationEmail` luôn là `queued` (thư gửi sau; lỗi gửi chỉ nằm trong log của máy chủ) |
+| `POST` | `/api/v1/auth/register` | Public | Đăng ký tài khoản (`Password Policy V1`); body `email`, `password`, `displayName`, `ageConfirmed: true` (người đăng ký xác nhận từ 16 tuổi); `data.verificationEmail` luôn là `queued` (thư gửi sau; lỗi gửi chỉ nằm trong log của máy chủ) |
 | `POST` | `/api/v1/auth/verify-email` | Public | Xác minh email qua token hash |
 | `POST` | `/api/v1/auth/verify-email/resend` | Public | Gửi lại email xác minh |
 | `POST` | `/api/v1/auth/login` | Public + Origin Guard | Đăng nhập, trả JWT + HttpOnly refresh cookie |

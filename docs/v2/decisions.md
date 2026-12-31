@@ -46,6 +46,21 @@ Lời mời dùng một lần, chỉ lưu dạng băm, hạn 7 ngày; người n
 
 Hạn mức gồm số chỗ thành viên và dung lượng tệp của tổ chức, do Quản trị nền tảng đặt tay cho từng tổ chức; chưa có bảng gói dịch vụ, giá hay thanh toán. Lời mời đang chờ giữ một chỗ. Việc Quản trị nền tảng gán Quản trị tổ chức không tính hạn mức. Chưa có hạn mức AI vì chưa tính năng AI nào chạy theo tổ chức. Lưu trữ, xóa và xuất dữ liệu cả tổ chức để sau, chờ chính sách giữ dữ liệu được áp dụng.
 
+### Chạy ở môi trường chính thức
+
+V1 cố ý chặn `APP_ENV=production` vì giới hạn tần suất nằm trong bộ nhớ. V2 mở đúng một trường hợp theo Q10: một tiến trình, chỉ nghe ở `127.0.0.1` sau máy chủ web cùng máy, và người vận hành khai `LEARNLOOP_SINGLE_PROCESS=true`. Mọi cấu hình khác vẫn bị từ chối. Ứng dụng chỉ tin địa chỉ người dùng do máy chủ web trên cùng máy chuyển tiếp. Các mức giới hạn giữ nguyên.
+
+Database chính thức là `learnloop_prod`, ghim theo mã máy chủ MySQL. Quản trị nền tảng đầu tiên chỉ tạo được bằng lệnh chạy trên máy chủ, và chỉ khi chưa từng có ai. Đăng ký tài khoản cần xác nhận từ 16 tuổi (Q11); đây là lời tự khai, không xác minh giấy tờ. Cách làm và số đo ở [operations.md](../operations.md).
+
+| Cổng production | Hiện tại |
+|---|---|
+| Xác thực hai bước cho quyền nền tảng | Có, bắt buộc ở production |
+| Máy chủ chạy được ở chế độ production | Có, đã thử trên máy cá nhân; chưa thử trên máy chủ thật |
+| Phục hồi từ sao lưu | Đã thử trên database tạm; chưa thử trên máy đích |
+| Thử tải | Đạt mục tiêu trên máy cá nhân; chưa đo trên máy đích |
+| Giới hạn tần suất dùng chung nhiều máy | Không làm: chỉ hỗ trợ một tiến trình |
+| Kênh phê duyệt độc lập, chính sách dữ liệu được duyệt, nhà cung cấp email, tên miền | **Chưa**, cần chủ dự án |
+
 ### Khi cần nhiều tiến trình
 
 Giới hạn tần suất và chống gửi lặp đang nằm trong bộ nhớ của một tiến trình. Trước khi chạy từ hai tiến trình trở lên phải chuyển hai phần này sang nơi dùng chung. Tệp tải lên cũng phải chuyển sang nơi mọi tiến trình đọc được.

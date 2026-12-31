@@ -641,7 +641,7 @@ npm run db:test-setup
 npm run test:mysql
 ```
 
-`db:test-setup` chỉ tạo mới. Khi mã có thêm phiên bản cơ sở dữ liệu, hãy xóa cơ sở dữ liệu `learnloop_test` và tệp `.env.test` rồi chạy lại lệnh này.
+Khi mã có thêm phiên bản cơ sở dữ liệu, chạy lại `npm run db:test-setup` để cập nhật `learnloop_test`.
 
 Muốn xem thử bản giao diện đã đóng gói trên máy cá nhân, chuyển vào thư mục `frontend/` và chạy:
 
@@ -762,13 +762,16 @@ npm ci
 npm run build
 ```
 
-Trước khi đưa lên máy chủ thật, tối thiểu cần: chạy qua HTTPS, đặt `COOKIE_SECURE=true`, khai báo đúng địa chỉ trang web trong `CORS_ALLOWED_ORIGINS`, dùng khóa và mật khẩu riêng. Phiên bản V1 hiện mới được kiểm chứng trên máy cá nhân; máy chủ chủ động từ chối khởi động ở `APP_ENV=production` cho đến khi hoàn tất bộ giới hạn tốc độ phân tán.
+Trước khi đưa lên máy chủ thật, tối thiểu cần: chạy qua HTTPS, đặt `COOKIE_SECURE=true`, khai báo đúng địa chỉ trang web trong `CORS_ALLOWED_ORIGINS`, dùng khóa và mật khẩu riêng. Ở `APP_ENV=production`, máy chủ chỉ khởi động theo mô hình **một máy, một tiến trình** sau máy chủ web (`HOST=127.0.0.1`, `TRUST_PROXY=true`, `LEARNLOOP_SINGLE_PROCESS=true`), vì giới hạn tần suất nằm trong bộ nhớ.
+
+Cài database production, tạo quản trị đầu tiên, sao lưu mã hóa, khôi phục, cập nhật và theo dõi: xem **[docs/operations.md](docs/operations.md)**. LearnLoop mới được chạy thử ở chế độ production trên máy cá nhân, chưa trên máy chủ thật.
 
 Giao diện và API phải được phục vụ trên cùng một địa chỉ web: máy chủ web trả các tệp trong `frontend/dist` và chuyển tiếp đường dẫn `/api` đến backend, giống cách `npm run dev` đang làm. `CORS_ALLOWED_ORIGINS` chỉ dùng để kiểm tra nguồn gửi yêu cầu; đặt giao diện và API ở hai địa chỉ khác nhau chưa được hỗ trợ.
 
 ### Tài liệu đi kèm dự án
 
 - [Tài liệu API (các điểm kết nối dữ liệu)](docs/api.md)
+- [Vận hành trên máy chủ thật](docs/operations.md)
 - [Các quyết định của phiên bản 2](docs/v2/decisions.md)
 - [Sơ đồ cơ sở dữ liệu](docs/erd.png)
 - [Danh sách tài khoản mẫu và kịch bản trình diễn](docs/testing/demo-accounts-matrix.md)

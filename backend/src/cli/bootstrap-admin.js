@@ -8,7 +8,7 @@ import { AppError } from '../shared/errors/app-error.js';
 import { createAuthRepository } from '../modules/identity/auth.repository.js';
 import { hashNewPassword } from '../modules/identity/password.service.js';
 import { createAuditWriter } from '../modules/trust-governance/audit-writer.js';
-import { validateAdminBootstrapPreflight } from './bootstrap-admin-guard.js';
+import { isServerOperatorRun, validateAdminBootstrapPreflight } from './bootstrap-admin-guard.js';
 
 export const BOOTSTRAP_CONFIRMATION = 'CONFIRM_ISOLATED_PLATFORM_ADMIN_BOOTSTRAP';
 export const BOOTSTRAP_DB_IDENTITY = 'learnloop_app';
@@ -24,20 +24,9 @@ function assertApprovedBootstrapDbIdentity(value, { requireCanonicalValue = fals
   }
 }
 
-/**
- * The first Platform Admin of a real server: only through scripts/server.mjs, run on that server.
- * The database itself refuses once any Platform Admin has ever existed.
- */
-function isServerBootstrap(env) {
-  return env.LEARNLOOP_SERVER_BOOTSTRAP === '1'
-    && ['staging', 'production'].includes(String(env.APP_ENV ?? '').trim().toLowerCase())
-    && String(env.NODE_ENV ?? '').trim().toLowerCase() === 'production'
-    && String(env.MYSQL_DATABASE ?? '').trim().toLowerCase() === 'learnloop_prod'
-    && ['localhost', '127.0.0.1', '::1'].includes(String(env.MYSQL_HOST ?? '').trim().toLowerCase());
-}
-
+/** On a real server the database itself refuses once any Platform Admin has ever existed. */
 function assertLocalBootstrapEnvironment(env) {
-  if (isServerBootstrap(env)) {
+  if (isServerOperatorRun(env)) {
     assertApprovedBootstrapDbIdentity(env.MYSQL_USER);
     return;
   }
@@ -178,7 +167,7 @@ export async function runBootstrapAdminCli({
     appEnv: env.APP_ENV,
     nodeEnv: env.NODE_ENV,
     rawInput: { displayName, email, password, reason, confirmationToken },
-    allowProdBreakGlass: isServerBootstrap(env),
+    allowProdBreakGlass: isServerOperatorRun(env),
   });
 
   const passwordHash = await hashPassword(password, {

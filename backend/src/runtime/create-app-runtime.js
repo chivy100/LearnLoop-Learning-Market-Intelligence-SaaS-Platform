@@ -146,8 +146,13 @@ function resolveServerMailer({ config, logger, mailer }) {
  */
 export function createAppRuntime({ config, logger, mailer = null, now = () => new Date(), accountClosureParticipants = [] } = {}) {
   if (!config) throw new Error('createAppRuntime requires validated config');
-  if (!['development', 'test'].includes(config.APP_ENV) || config.TRUST_PROXY !== false) {
-    throw new Error('direct-assignment limit in-memory Direct Assignment is approved only for Development/Academic-Demo with TRUST_PROXY=false');
+  // The limits are kept in memory, so they only hold when one process sees every request: on a
+  // developer's machine, or on a single server that says so and listens only to its own proxy.
+  const developerMachine = ['development', 'test'].includes(config.APP_ENV) && config.TRUST_PROXY === false;
+  const singleServer = ['staging', 'production'].includes(config.APP_ENV) && config.TRUST_PROXY === true
+    && config.LEARNLOOP_SINGLE_PROCESS === true && ['127.0.0.1', 'localhost', '::1'].includes(config.HOST);
+  if (!developerMachine && !singleServer) {
+    throw new Error('In-memory request limits are approved only for Development/Academic-Demo with TRUST_PROXY=false, or for one server process behind a proxy on the same machine (APP_ENV=production or staging, HOST=127.0.0.1, TRUST_PROXY=true, LEARNLOOP_SINGLE_PROCESS=true)');
   }
 
   const resolvedMailer = resolveServerMailer({ config, logger, mailer });
