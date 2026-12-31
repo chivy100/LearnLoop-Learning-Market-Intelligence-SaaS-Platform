@@ -3562,7 +3562,8 @@ test('[PURE UNIT & IN-MEMORY MOCK HTTP] Default 23 isolated stores including Per
     await timerStore.increment('auto-1');
     await timerStore.increment('auto-2');
     assert.equal(timerStore.getActiveEntryCount(), 2);
-    await delay(175); // wait for 100ms window expiration + 100ms cleanup interval tick
+    // The first 100ms tick may come just before the entries expire, so a later tick has to be allowed for.
+    for (let waited = 0; waited < 2_000 && timerStore.getActiveEntryCount() > 0; waited += 25) await delay(25);
     assert.equal(timerStore.getActiveEntryCount(), 0);
     const afterTimer = await timerStore.increment('auto-3');
     assert.equal(afterTimer.totalHits, 1);
