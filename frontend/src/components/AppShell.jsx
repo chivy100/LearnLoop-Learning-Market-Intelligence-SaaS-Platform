@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BarChart3, CircleHelp, ClipboardCheck, HeartPulse, House, Inbox, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UsersRound, X, School, NotebookPen, Lightbulb, Megaphone, UserCog, FileClock, Building2, Contact, ScrollText, Database, BookMarked, Bookmark, CircleUserRound , ClipboardList, FileCheck2, Settings } from 'lucide-react';
+import { BarChart3, CircleHelp, ClipboardCheck, HeartPulse, House, Inbox, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UsersRound, X, School, NotebookPen, Lightbulb, Megaphone, UserCog, FileClock, Building2, Contact, ScrollText, Database, BookMarked, Bookmark, CircleUserRound , ClipboardList, FileCheck2, Settings, BookOpen } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import SkipLink from './SkipLink.jsx';
 import BrandLogo from './BrandLogo.jsx';
@@ -185,6 +185,18 @@ function Shell() {
                   <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/support/feedback`} title={t('Gửi phản hồi an toàn')} data-tour-anchor="support.feedback">
                     <MessageSquareText size={16} aria-hidden="true" />
                     <span>{t('Gửi phản hồi an toàn')}</span>
+                  </NavLink>
+                )}
+                {mayOpen('myLearning') && (
+                  <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/my-learning`} title={t('Tài liệu của tôi')}>
+                    <BookOpen size={16} aria-hidden="true" />
+                    <span>{t('Tài liệu của tôi')}</span>
+                  </NavLink>
+                )}
+                {mayOpen('learning') && (
+                  <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/learning`} title={t('Tài liệu học')}>
+                    <BookOpen size={16} aria-hidden="true" />
+                    <span>{t('Tài liệu học')}</span>
                   </NavLink>
                 )}
                 {mayOpen('myAssessments') && (
@@ -391,6 +403,8 @@ function Shell() {
                 {encodedActiveOrgId && showOrgSection && (
                   <NavGroup id="org" title={t('Tổ chức hiện tại')}>
                     {mayOpen('feedback') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/support/feedback`}><MessageSquareText size={16} aria-hidden="true" /><span>{t('Gửi phản hồi an toàn')}</span></NavLink>}
+                    {mayOpen('myLearning') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/my-learning`}><BookOpen size={16} aria-hidden="true" /><span>{t('Tài liệu của tôi')}</span></NavLink>}
+                    {mayOpen('learning') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/learning`}><BookOpen size={16} aria-hidden="true" /><span>{t('Tài liệu học')}</span></NavLink>}
                     {mayOpen('myAssessments') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/my-assessments`}><ClipboardList size={16} aria-hidden="true" /><span>{t('Bài được giao')}</span></NavLink>}
                     {mayOpen('assessments') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/assessments`}><FileCheck2 size={16} aria-hidden="true" /><span>{t('Bài đánh giá')}</span></NavLink>}
                     {mayOpen('cases') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/support/cases`}><Inbox size={16} aria-hidden="true" /><span>{t('Hàng đợi hỗ trợ')}</span>{casesCount}</NavLink>}

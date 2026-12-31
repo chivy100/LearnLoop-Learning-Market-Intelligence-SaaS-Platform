@@ -82,6 +82,8 @@ export const ERROR_MESSAGES_VI = Object.freeze({
   ASSESSMENT_NOT_PUBLISHED: t('Hãy xuất bản đề trước khi giao.'),
   ASSESSMENT_RETIRED: t('Đề này đã ngừng dùng. Hãy bấm "Dùng lại" trước khi sửa.'),
   NOTHING_TO_PUBLISH: t('Chưa có thay đổi nào để xuất bản.'),
+  LEARNING_INCOMPLETE: t('Tài liệu còn thiếu nội dung. Hãy bổ sung những chỗ được nêu.'),
+  LEARNING_NOT_PUBLISHED: t('Hãy xuất bản tài liệu trước khi chia sẻ.'),
   AUTHOR_ONLY: t('Chỉ tác giả hoặc quản trị tổ chức sửa được mục này.'),
   STALE_REVISION: t('Có người vừa thay đổi mục này. Hãy tải lại trang rồi làm lại.'),
   COHORT_REQUIRED: t('Hãy chọn lớp.'),

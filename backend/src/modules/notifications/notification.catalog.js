@@ -50,6 +50,8 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   ASSESSMENT_DUE_SOON: event(['title', 'assignmentId'], { once: true }),
   ASSESSMENT_WAITING_REVIEW: event(['title', 'assignmentId'], { once: true }),
   ASSESSMENT_RETURNED: event(['title', 'assignmentId', 'status']),
+  // Learning materials shared with a class or with every learner.
+  LEARNING_SHARED: event(['title', 'moduleId'], { once: true }),
   // Changes to the role and skill catalogue, between Platform Admins.
   TAXONOMY_PROPOSAL_WAITING: event([], { once: true }),
   TAXONOMY_PROPOSAL_DECIDED: event(['status', 'term']),
@@ -86,6 +88,7 @@ export const NOTIFICATION_EVENTS = Object.freeze({
 export const OPTIONAL_CATEGORIES = Object.freeze({
   community_activity: Object.freeze(['GROUP_COMMENT_RECEIVED', 'GROUP_ARCHIVED', 'GROUP_RESTORED', 'REPORT_HANDLED']),
   organization_updates: Object.freeze(['PROPOSAL_UPDATED', 'PROPOSAL_DONE', 'OUTCOME_PUBLISHED']),
+  learning_materials: Object.freeze(['LEARNING_SHARED']),
   assessment_reminders: Object.freeze(['ASSESSMENT_DUE_SOON']),
   review_queue: Object.freeze(['ASSESSMENT_WAITING_REVIEW', 'EVIDENCE_WAITING', 'PROPOSAL_WAITING']),
 });

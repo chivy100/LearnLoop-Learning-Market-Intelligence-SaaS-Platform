@@ -113,6 +113,7 @@ const DESCRIBE = Object.freeze({
     : t('Đề nghị truy xuất danh tính của bạn tại {organization} đã được thực hiện.', { organization }), to: orgPage(item, `support/cases/${encodeURIComponent(item.params.caseRef)}`) }),
   SUPPORT_CASE_REASSIGNED: (item, organization) => ({ text: t('Một phản hồi bạn đang phụ trách tại {organization} đã chuyển cho người khác.', { organization }) }),
   SUPPORT_CASE_CLOSED: (item, organization) => ({ text: t('Một phản hồi bạn phụ trách tại {organization} đã được đóng.', { organization }), to: orgPage(item, `support/cases/${encodeURIComponent(item.params.caseRef)}`) }),
+  LEARNING_SHARED: (item, organization) => ({ text: t('{organization} vừa chia sẻ tài liệu “{title}” với bạn.', { title: item.params.title, organization }), to: orgPage(item, `my-learning/${encodeURIComponent(item.params.moduleId)}`) }),
   ASSESSMENT_ASSIGNED: (item, organization) => ({ text: t('Bạn được giao bài “{title}” tại {organization}.', { title: item.params.title, organization }), to: assignedWork(item) }),
   ASSESSMENT_DUE_SOON: (item) => ({ text: t('Bài “{title}” sắp đến hạn nộp.', { title: item.params.title }), to: assignedWork(item) }),
   ASSESSMENT_WAITING_REVIEW: (item) => ({ text: t('Có bài “{title}” đang chờ bạn chấm.', { title: item.params.title }), to: orgPage(item, 'assessments?tab=reviews') }),

@@ -66,7 +66,7 @@ export default function FileField({ label, purpose = null, upload = null, kinds 
           <input ref={input} id={id} type="file" className="sr-only" accept={acceptOf(kinds)} required={required} disabled={disabled || sending} aria-labelledby={`${id}-label ${id}-button`} aria-invalid={Boolean(fieldError || error) || undefined} aria-describedby={`${id}-help`} onChange={(event) => { void send(event.target.files[0]); }} />
           {sending ? (
             <div className="grid gap-2">
-              <progress className="w-full" max={100} value={progress} aria-label={t('Đang tải tệp lên')} />
+              <progress className="ll-meter" max={100} value={progress} aria-label={t('Đang tải tệp lên')} />
               <span role="status">{progress < 100 ? t('Đang tải lên {value}%', { value: progress }) : t('Đang kiểm tra tệp…')}</span>
               <button type="button" className="text-button mx-auto" onClick={() => running.current?.abort()}>{t('Hủy tải lên')}</button>
             </div>

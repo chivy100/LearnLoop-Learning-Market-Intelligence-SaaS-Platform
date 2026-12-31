@@ -194,6 +194,7 @@ export function createAccountLifecycleRepository() {
       [userId],
     );
     await tx.execute('DELETE FROM skill_check_attempts WHERE owner_user_id = ?', [userId]);
+    await tx.execute('DELETE FROM learning_progress WHERE learner_user_id = ?', [userId]);
     // Scores stay so that finished class results keep adding up; what the person wrote and was told goes.
     await tx.execute(
       `UPDATE assessment_answers s JOIN assessment_attempts t ON t.id = s.attempt_id

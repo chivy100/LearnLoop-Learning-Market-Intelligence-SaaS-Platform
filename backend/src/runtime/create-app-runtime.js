@@ -14,6 +14,9 @@ import { createAttemptRepository } from '../modules/assessment/attempt.repositor
 import { createAttemptService } from '../modules/assessment/attempt.service.js';
 import { createLibraryRepository } from '../modules/assessment/library.repository.js';
 import { createOrgAssessmentRouter, createPlatformAssessmentRouter } from '../modules/assessment/assessment.routes.js';
+import { createLearningRepository } from '../modules/learning/learning.repository.js';
+import { createLearningService } from '../modules/learning/learning.service.js';
+import { createLearningRouter } from '../modules/learning/learning.routes.js';
 import { createNotificationWriter } from '../modules/notifications/notification.writer.js';
 import { createMfaRouter } from '../modules/identity/mfa/mfa.routes.js';
 import { createMfaService } from '../modules/identity/mfa/mfa.service.js';
@@ -209,6 +212,9 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
   fileService.allow('answer_file', attemptService.mayOpenAnswerFile);
   const orgAssessmentRouter = createOrgAssessmentRouter({ library: assessmentLibrary, assignments: assignmentService, attempts: attemptService, fileService, authenticateMiddleware, rateLimiters, now });
   const platformAssessmentRouter = createPlatformAssessmentRouter({ library: assessmentLibrary, authenticateMiddleware, rateLimiters, now });
+  const learningService = createLearningService({ dbGateway, repository: createLearningRepository(), assignmentRepository, fileService, auditWriter, notifications: assessmentNotifications });
+  fileService.allow('learning_file', learningService.mayOpenFile);
+  const learningRouter = createLearningRouter({ learningService, fileService, authenticateMiddleware, rateLimiters, now });
   const maintenance = createMaintenanceRunner({
     logger,
     tasks: {
@@ -581,6 +587,7 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
       app.use('/api/v1/platform-admin', platformAuditViewerRouter);
       app.use('/api/v1/platform-admin', platformAssessmentRouter);
       app.use('/api/v1/orgs', orgAssessmentRouter);
+      app.use('/api/v1/orgs', learningRouter);
       app.use('/api/v1/orgs', orgAuditViewerRouter);
       app.use('/api/v1/community', communityRouter);
       app.use('/api/v1/orgs', orgFeedbackRouter);

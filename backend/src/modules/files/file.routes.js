@@ -64,8 +64,8 @@ export function createFileRouter({ fileService, authenticateMiddleware, rateLimi
   const router = express.Router();
   router.post('/:purpose', authenticateMiddleware, rateLimiters.fileUploadUser, async (req, res) => {
     const { purpose } = req.params;
-    // answer_file and org_logo belong to an organization and have routes of their own.
-    if (!Object.hasOwn(FILE_PURPOSES, purpose) || ['answer_file', 'org_logo'].includes(purpose)) throw fail(422, 'FILE_PURPOSE_INVALID', 'Unknown file purpose');
+    // answer_file, learning_file and org_logo belong to an organization and have routes of their own.
+    if (!Object.hasOwn(FILE_PURPOSES, purpose) || ['answer_file', 'learning_file', 'org_logo'].includes(purpose)) throw fail(422, 'FILE_PURPOSE_INVALID', 'Unknown file purpose');
     const upload = await readSingleFile(req);
     const data = await fileService.upload({ authContext: req.auth, purpose, ...upload });
     return sendSuccess(res, { statusCode: 201, data, requestId: req.requestId, now });

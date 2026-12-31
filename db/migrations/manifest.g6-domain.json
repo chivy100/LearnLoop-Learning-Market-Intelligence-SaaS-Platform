@@ -466,6 +466,17 @@
       "reason": "Invitations, organization settings, limits and notification preferences"
     },
     {
+      "id": "035_learning_materials",
+      "kind": "migration",
+      "file": "035_learning_materials.sql",
+      "status": "ACTIVE",
+      "sha256": "2211b17ba01421a869ba3a5e5a5a02e8ce405a07399428591d3db156a0bc5334",
+      "dependsOn": [
+        "034_saas_foundation"
+      ],
+      "reason": "Learning materials: modules, parts, sharing with classes, progress of a learner"
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

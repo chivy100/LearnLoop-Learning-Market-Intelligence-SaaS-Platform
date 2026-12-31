@@ -63,6 +63,10 @@ GRANT SELECT, INSERT, UPDATE ON learnloop_dev.instructor_assignments TO 'learnlo
 GRANT SELECT, INSERT, DELETE ON learnloop_dev.job_posting_skills TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.job_postings TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.learner_profiles TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON learnloop_dev.learning_module_audiences TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON learnloop_dev.learning_module_files TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.learning_modules TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON learnloop_dev.learning_progress TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.learning_journals TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.learning_pulses TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.market_report_sources TO 'learnloop_app'@'localhost';

@@ -12,6 +12,7 @@ export const FILE_PURPOSES = Object.freeze({
   post_image: { ...IMAGE, box: { width: 1920, height: 1920, fit: 'inside' } },
   post_document: { image: false, pdf: true },
   evidence: { image: true, pdf: true, box: { width: 2400, height: 2400, fit: 'inside' } },
+  learning_file: { image: true, pdf: true, box: { width: 2400, height: 2400, fit: 'inside' } },
   answer_file: { image: true, pdf: true, box: { width: 2400, height: 2400, fit: 'inside' } },
 });
 

@@ -8,7 +8,7 @@ Chủ dự án giao xây dựng V2 theo các phương án dưới đây và sẽ
 |---|---|---|---|
 | Q1 | V2 kế thừa mã và lịch sử của V1 trong repo riêng | Giữ V1 nguyên vẹn, không viết lại phần đã chạy tốt | Không cần |
 | Q2 | V1 chỉ nhận bản sửa lỗi nghiêm trọng | Tránh phát triển song song hai bản | Không cần |
-| Q3 | Làm bài đánh giá trước, tài liệu học để sau | Đánh giá là phần còn thiếu trong chuỗi học, luyện, chấm, kết quả | Thêm module tài liệu học, bài giao trỏ tới tài liệu |
+| Q3 | Làm bài đánh giá trước, tài liệu học sau; nay cả hai đã có | Đánh giá là phần còn thiếu trong chuỗi học, luyện, chấm, kết quả | Hai phần độc lập, bỏ được từng phần |
 | Q4 | Nhận ảnh JPEG, PNG, WebP tới 5 MB và PDF tới 10 MB | Đủ cho ảnh đại diện, bài viết, minh chứng, bài nộp; ít rủi ro | Sửa `FILE_LIMITS`, `FILE_PURPOSES` trong `file-inspection.js` |
 | Q5 | Giảng viên tạo và giao cho lớp mình; Quản trị tổ chức giao toàn tổ chức; người chấm là Giảng viên của lớp hoặc Cố vấn được chỉ định | Đúng ranh giới quyền V1 | Sửa chính sách của module đánh giá |
 | Q6 | Chỉ bài được giao và có người chấm mới cho trạng thái "đã đánh giá"; "đã xác minh" vẫn cần duyệt minh chứng | Bài tự luyện không đủ tin cậy để xác nhận trình độ | Sửa bước ghi kết quả khi trả bài |
@@ -35,6 +35,10 @@ Dọn tệp không dùng, nhắc hạn và các việc định kỳ chạy trong
 ### Bài đánh giá
 
 Mỗi lần xuất bản tạo một phiên bản không đổi; bài đã giao giữ đúng phiên bản đó. Thời gian, số lần làm và điểm chỉ do máy chủ quyết định; hết giờ, máy chủ tự nộp kể cả khi người học đã đóng trang. Đáp án đúng chỉ hiện khi đề cho phép và không còn ai nộp được nữa. Bài tự luyện không đổi trạng thái kỹ năng; trạng thái "đã đánh giá" chỉ đến từ bài được giao, có người chấm cho đạt.
+
+### Tài liệu học
+
+Một tài liệu gồm nhiều phần: bài đọc, liên kết hoặc tệp (ảnh, PDF). Giảng viên và Quản trị tổ chức cùng xem kho của tổ chức; chỉ tác giả hoặc Quản trị tổ chức sửa được. Giảng viên chia sẻ với lớp mình dạy, Quản trị tổ chức chia sẻ được với mọi người học. Quyền đọc kiểm tra trực tiếp theo lớp: rời lớp là không mở được nữa, kể cả tệp. Người học tự đánh dấu phần đã xong; đây là ghi chú tiến độ, **không** đổi trạng thái kỹ năng. Giảng viên thấy tiến độ từng người trong lớp mình; Quản trị tổ chức chỉ thấy số tổng và bị ẩn khi dưới 10 người học. Không giữ phiên bản cũ vì tài liệu không được chấm điểm. Video chỉ gắn bằng liên kết, không tải lên.
 
 ### Hồ sơ và cộng đồng
 

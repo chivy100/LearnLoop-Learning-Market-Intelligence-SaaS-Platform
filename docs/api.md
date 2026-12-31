@@ -168,6 +168,23 @@ Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop.
 
 Hết hạn mức chỉ chặn việc thêm mới (`409 SEAT_LIMIT_REACHED`, `409 ORG_STORAGE_LIMIT_REACHED`); dữ liệu đang có vẫn dùng bình thường.
 
+### 3.3b. Tài liệu học
+
+Tất cả nằm dưới `/api/v1/orgs/:orgId/learning`. "Người soạn" là `instructor` hoặc `org_admin`.
+
+| Method | Path | Role | Mô tả |
+|---|---|---|---|
+| `GET` | `/modules` | Người soạn | Kho tài liệu của tổ chức (`q`, `status`, `sort`, `order`, `limit`, `offset`) |
+| `POST` | `/modules` | Người soạn | Tạo bản nháp (`title`) |
+| `GET` | `/modules/:moduleId` | Người soạn | Nội dung, phần còn thiếu, nơi đang chia sẻ |
+| `PUT` | `/modules/:moduleId` | Tác giả hoặc `org_admin` | Lưu cả tài liệu, tối đa 40 phần loại `text`, `link` (chỉ `http`, `https`) hoặc `file`. `409 STALE_REVISION` khi có người vừa sửa; `422 LEARNING_INCOMPLETE` khi tài liệu đang xuất bản mà thiếu nội dung |
+| `PATCH` | `/modules/:moduleId/status` | Tác giả hoặc `org_admin` | Đổi sang `draft`, `published` hoặc `archived`. Người học chỉ mở được `published` |
+| `PUT`, `DELETE` | `/modules/:moduleId/audiences/:audience` | Giảng viên của lớp, hoặc `org_admin` | Chia sẻ hoặc ngừng chia sẻ. `:audience` là mã lớp, hoặc `all` (mọi người học, chỉ `org_admin`) |
+| `GET` | `/modules/:moduleId/audiences/:audience/progress` | Giảng viên của lớp, hoặc `org_admin` | Giảng viên thấy từng người học của lớp mình. `org_admin` chỉ thấy số tổng, và bị ẩn khi dưới 10 người học |
+| `POST` | `/files` | Người soạn | Tải ảnh hoặc PDF (`multipart/form-data`), tính vào dung lượng của tổ chức |
+| `GET` | `/mine`, `/mine/:moduleId` | `learner` | Tài liệu đang được chia sẻ với mình và phần đã xong |
+| `PUT` | `/mine/:moduleId/items/:itemId` | `learner` | Đánh dấu hoặc bỏ đánh dấu một phần (`done`) |
+
 ### 3.4. Market Intelligence & AI Governance
 | Method | Path | Auth / Role | Mô tả |
 |---|---|---|---|
@@ -908,6 +925,18 @@ Trả về `201`:
 | POST | `/api/v1/orgs/:orgId/invitations` |
 | POST | `/api/v1/orgs/:orgId/invitations/:invitationId/resend` |
 | POST | `/api/v1/orgs/:orgId/invitations/:invitationId/revoke` |
+| POST | `/api/v1/orgs/:orgId/learning/files` |
+| GET | `/api/v1/orgs/:orgId/learning/mine` |
+| GET | `/api/v1/orgs/:orgId/learning/mine/:moduleId` |
+| PUT | `/api/v1/orgs/:orgId/learning/mine/:moduleId/items/:itemId` |
+| GET | `/api/v1/orgs/:orgId/learning/modules` |
+| POST | `/api/v1/orgs/:orgId/learning/modules` |
+| GET | `/api/v1/orgs/:orgId/learning/modules/:moduleId` |
+| PUT | `/api/v1/orgs/:orgId/learning/modules/:moduleId` |
+| DELETE | `/api/v1/orgs/:orgId/learning/modules/:moduleId/audiences/:audience` |
+| PUT | `/api/v1/orgs/:orgId/learning/modules/:moduleId/audiences/:audience` |
+| GET | `/api/v1/orgs/:orgId/learning/modules/:moduleId/audiences/:audience/progress` |
+| PATCH | `/api/v1/orgs/:orgId/learning/modules/:moduleId/status` |
 | DELETE | `/api/v1/orgs/:orgId/logo` |
 | POST | `/api/v1/orgs/:orgId/logo` |
 | GET | `/api/v1/orgs/:orgId/members` |

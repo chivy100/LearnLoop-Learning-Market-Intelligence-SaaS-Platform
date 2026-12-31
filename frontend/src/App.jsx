@@ -66,6 +66,11 @@ const ReviewPage = lazy(ahead(() => import('./features/assessment/ReviewPage.jsx
 const myAssessmentPages = () => import('./features/assessment/MyAssessmentsPage.jsx');
 const MyAssessmentsPage = lazy(ahead(myAssessmentPages));
 const MyAssignmentPage = lazy(() => myAssessmentPages().then((module) => ({ default: module.MyAssignmentPage })));
+const LearningLibraryPage = lazy(ahead(() => import('./features/learning/LearningLibraryPage.jsx')));
+const LearningEditorPage = lazy(ahead(() => import('./features/learning/LearningEditorPage.jsx')));
+const myLearningPages = () => import('./features/learning/MyLearningPages.jsx');
+const MyLearningPage = lazy(() => myLearningPages().then((module) => ({ default: module.MyLearningPage })));
+const LearningReaderPage = lazy(() => myLearningPages().then((module) => ({ default: module.LearningReaderPage })));
 const AttemptPage = lazy(ahead(() => import('./features/assessment/AttemptPage.jsx')));
 
 function RootRedirect() {
@@ -182,6 +187,10 @@ function RouteTree() {
             <Route path="/orgs/:orgId/my-assessments" element={<MyAssessmentsPage />} />
             <Route path="/orgs/:orgId/my-assessments/:assignmentId" element={<MyAssignmentPage />} />
             <Route path="/orgs/:orgId/my-assessments/:assignmentId/attempts/:attemptId" element={<AttemptPage />} />
+            <Route path="/orgs/:orgId/learning" element={<LearningLibraryPage />} />
+            <Route path="/orgs/:orgId/learning/:moduleId" element={<LearningEditorPage />} />
+            <Route path="/orgs/:orgId/my-learning" element={<MyLearningPage />} />
+            <Route path="/orgs/:orgId/my-learning/:moduleId" element={<LearningReaderPage />} />
             <Route path="/platform-admin/assessments" element={<PlatformAssessmentsPage />} />
             <Route path="/platform-admin/assessments/library/:assessmentId" element={<PlatformAssessmentEditorPage />} />
             <Route path="/orgs/:orgId/support/pulses" element={<LearningPulsePage />} />

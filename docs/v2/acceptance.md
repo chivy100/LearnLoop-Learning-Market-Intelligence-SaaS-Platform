@@ -10,7 +10,8 @@ Trạng thái của từng nhóm chức năng mới và những gì còn phải 
 |---|---|---|---|---|
 | Tệp tải lên | Tải ảnh và PDF, nội dung được nhận dạng và kiểm tra quyền mỗi lần mở | Có | Bấm thử | Cắt ảnh thủ công |
 | Đăng nhập hai bước | Bật bằng ứng dụng xác thực, mã khôi phục, đặt lại khi mất máy | Có | Bấm thử phần bật và đăng nhập; chưa bấm phần quản trị đặt lại | Khóa bảo mật vật lý |
-| Soạn đề | Năm loại câu hỏi, ngân hàng câu hỏi, bộ tiêu chí chấm, bản nháp, phiên bản không đổi sau khi xuất bản | Có | Bấm thử với câu chọn một đáp án và câu tự luận | Tài liệu học |
+| Soạn đề | Năm loại câu hỏi, ngân hàng câu hỏi, bộ tiêu chí chấm, bản nháp, phiên bản không đổi sau khi xuất bản | Có | Bấm thử với câu chọn một đáp án và câu tự luận | |
+| Tài liệu học | Soạn bài đọc, liên kết, tệp; xuất bản, chia sẻ với lớp; người học đánh dấu phần đã xong; giảng viên xem tiến độ | Có | Bấm thử | Tải video lên |
 | Giao bài | Giao cho lớp, một số người hoặc cả tổ chức; đặt hạn, số lần làm, người chấm | Có | Bấm thử giao cả lớp | |
 | Làm bài | Tự lưu, tải lại vẫn giữ câu trả lời, tự nộp khi hết giờ | Có | Bấm thử, trừ phần hết giờ | |
 | Chấm bài | Cho điểm, nhận xét, trả kết quả, yêu cầu làm lại, sửa điểm | Có | Bấm thử cho điểm và trả kết quả | |
