@@ -3339,4 +3339,6 @@ export const EN = Object.freeze({
   'Trang web': 'Website',
   'Mức sử dụng': 'Usage',
   'Hạn mức do Quản trị nền tảng đặt. Hết hạn mức thì không thêm được mới; dữ liệu đang có vẫn dùng bình thường.': 'Limits are set by the platform admin. When a limit is reached nothing new can be added; existing data keeps working.',
+  'Kỹ năng {name} trong hồ sơ của bạn đã được ghi là đã đánh giá.': 'The skill {name} in your profile is now recorded as assessed.',
+  'Bài này đánh giá kỹ năng {name}. Hãy thêm kỹ năng vào hồ sơ để kết quả được ghi ở đó.': 'This work assesses the skill {name}. Add the skill to your profile so the result is recorded there.',
 });

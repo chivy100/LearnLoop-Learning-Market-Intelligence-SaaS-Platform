@@ -39,8 +39,10 @@ test('[GATED MYSQL INTEGRATION] a synced source stores nothing until a second ad
 
   const run = randomUUID().slice(0, 8);
   const [vetted, unvetted] = [`sync-vetted-${run}`, `sync-unvetted-${run}`];
-  // A period of its own keeps this report apart from any other in the shared test schema.
-  const day = `20${String(30 + Math.floor(Math.random() * 60))}-01-01`;
+  // A period of its own keeps this report apart from any other in the shared test schema, which keeps earlier runs.
+  let day;
+  do day = new Date(Date.UTC(2030, 0, 1 + Math.floor(Math.random() * 20_000))).toISOString().slice(0, 10);
+  while ((await q('SELECT 1 FROM market_reports WHERE period_start_date = ? LIMIT 1', [day])).length > 0);
   const at = `${day}T00:00:00.000Z`;
   const provider = (sourceKey) => ({
     provider: sourceKey, category: 'job_postings', sourceKey, sourceName: sourceKey, referenceUrl: 'https://example.com/jobs',

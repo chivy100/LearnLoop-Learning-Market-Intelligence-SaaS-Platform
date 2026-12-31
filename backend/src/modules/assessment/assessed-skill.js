@@ -19,3 +19,12 @@ export async function refreshAssessedSkill(tx, { learnerUserId, skillCode }) {
     await tx.execute("UPDATE user_skills SET verification_status = IF(verification_status = 'verified', 'verified', 'self_reported'), assessed_by = NULL, last_assessed_at = NULL, updated_at = UTC_TIMESTAMP(3) WHERE id = ?", [skill.id]);
   }
 }
+
+/** The skill a pass is recorded for, and whether the learner already has it in their profile. */
+export async function skillOfPass(tx, { learnerUserId, skillCode }) {
+  const [[skill]] = await tx.execute(
+    'SELECT cs.name, us.id IS NOT NULL AS inProfile FROM canonical_skills cs LEFT JOIN user_skills us ON us.canonical_skill_id = cs.id AND us.owner_user_id = ? WHERE cs.code = ? LIMIT 1',
+    [learnerUserId, skillCode],
+  );
+  return skill ? { name: skill.name, inProfile: Number(skill.inProfile) === 1 } : null;
+}

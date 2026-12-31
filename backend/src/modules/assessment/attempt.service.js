@@ -3,7 +3,7 @@ import { AppError } from '../../shared/errors/app-error.js';
 import { toMysqlUtcDatetime3 } from '../../shared/date-helpers.js';
 import { authorizeOrgMemberInTx } from '../education/education-authz.js';
 import { autoPoints, isReviewed, itemPoints, learnerItems, normalizeAnswer, pointsFromRubric, summarize, totalPoints } from './assessment.rules.js';
-import { refreshAssessedSkill } from './assessed-skill.js';
+import { refreshAssessedSkill, skillOfPass } from './assessed-skill.js';
 import { checkedId, notFound, refuse } from './library.service.js';
 
 const LEARNER = Object.freeze(['learner']);
@@ -84,10 +84,12 @@ export function createAttemptService({ dbGateway, repository, assignmentReposito
   async function learnerView(tx, assignment, attempt) {
     const answers = await repository.answers(tx, attempt.id);
     const returned = attempt.returnedAt !== null;
+    const counts = returned && attempt.passed && assignment.needsReviewer && assignment.skillCode;
     return {
       ...describeAttempt(attempt),
       now: now(),
       assignment: summarizeAssignment(assignment),
+      assessedSkill: counts ? await skillOfPass(tx, { learnerUserId: attempt.learnerUserId, skillCode: assignment.skillCode }) : null,
       answersShown: returned && assignment.content.showAnswers && finished(assignment),
       items: learnerItems(assignment.content, { withAnswers: returned && assignment.content.showAnswers && finished(assignment) }).map((item) => {
         const given = answers.get(item.id);

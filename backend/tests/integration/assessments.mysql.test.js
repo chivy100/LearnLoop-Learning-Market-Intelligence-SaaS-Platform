@@ -98,12 +98,15 @@ test('an assessment is written, published, assigned, taken, graded and counted',
   const result = await s.get(lan, `${base}/attempts/${first.id}`);
   assert.deepEqual([result.scorePct, result.feedback, result.items[2].comment, result.answersShown], [100, 'Well done', 'Clear', false]);
   assert.equal((await s.get(lan, '/me/notifications')).some((notice) => notice.event === 'ASSESSMENT_RETURNED'), true);
-  const [[canonical]] = await s.db.withConnection((tx) => tx.execute('SELECT id FROM canonical_skills WHERE code = ?', [skillCode]));
+  const [[canonical]] = await s.db.withConnection((tx) => tx.execute('SELECT id, name FROM canonical_skills WHERE code = ?', [skillCode]));
+  assert.deepEqual(result.assessedSkill, { name: canonical.name, inProfile: false });
   assert.equal((await s.post(lan, '/growth/skills', { canonicalSkillId: String(canonical.id) })).verificationStatus, 'assessed');
   assert.deepEqual(await nodeSkill(), { status: 'assessed', assessedBy: 'assignment' });
+  assert.equal((await s.get(lan, `${base}/attempts/${first.id}`)).assessedSkill.inProfile, true);
   const corrected = await review(graded.revision, { items: [{ itemId: 'q3', rubricScores: { c1: 'l0' } }] });
   assert.deepEqual([corrected.scorePct, corrected.passed], [40, false]);
   assert.deepEqual(await nodeSkill(), { status: 'self_reported', assessedBy: null });
+  assert.equal((await s.get(lan, `${base}/attempts/${first.id}`)).assessedSkill, null);
 
   // Following it.
   const seen = await s.get(teacher, `${base}/assignments/${assignment.id}`);

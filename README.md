@@ -773,6 +773,7 @@ Giao diện và API phải được phục vụ trên cùng một địa chỉ w
 - [Tài liệu API (các điểm kết nối dữ liệu)](docs/api.md)
 - [Vận hành trên máy chủ thật](docs/operations.md)
 - [Các quyết định của phiên bản 2](docs/v2/decisions.md)
+- [Bảng nghiệm thu của phiên bản 2](docs/v2/acceptance.md)
 - [Sơ đồ cơ sở dữ liệu](docs/erd.png)
 - [Danh sách tài khoản mẫu và kịch bản trình diễn](docs/testing/demo-accounts-matrix.md)
 

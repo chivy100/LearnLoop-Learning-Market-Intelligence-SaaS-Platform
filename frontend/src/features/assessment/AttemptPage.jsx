@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { Clock } from 'lucide-react';
 import { createOrgAssessmentsApi } from '../../api/assessments.js';
 import CanonicalErrorAlert from '../../components/CanonicalErrorAlert.jsx';
@@ -208,6 +208,14 @@ function Result({ attempt }) {
           attempt.reviewerName && [t('Người chấm'), attempt.reviewerName],
         ]} />
         {attempt.feedback && <p className="whitespace-pre-wrap break-words"><strong>{t('Nhận xét:')}</strong> {attempt.feedback}</p>}
+        {attempt.assessedSkill && (
+          <p className="text-sm">
+            {attempt.assessedSkill.inProfile
+              ? t('Kỹ năng {name} trong hồ sơ của bạn đã được ghi là đã đánh giá.', { name: attempt.assessedSkill.name })
+              : t('Bài này đánh giá kỹ năng {name}. Hãy thêm kỹ năng vào hồ sơ để kết quả được ghi ở đó.', { name: attempt.assessedSkill.name })}
+            {' '}<Link className="ll-inline-action-link" to="/growth/skills">{t('Mở Kỹ năng & minh chứng')}</Link>
+          </p>
+        )}
         {returned && !attempt.answersShown && <p className="text-sm text-muted">{t('Đáp án đúng chỉ hiện khi đề cho phép và không còn ai nộp được nữa.')}</p>}
       </Card>
       {attempt.items.map((item, index) => (

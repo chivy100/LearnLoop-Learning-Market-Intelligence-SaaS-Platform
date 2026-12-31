@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { createOrgAssessmentsApi } from '../../api/assessments.js';
 import CanonicalErrorAlert from '../../components/CanonicalErrorAlert.jsx';
@@ -84,6 +84,14 @@ function Grader({ api, base, attempt }) {
   const total = data.items.reduce((sum, item) => sum + item.points, 0);
   const soFar = earned.reduce((sum, value) => sum + (value ?? 0), 0);
 
+  // A score out of range is shown at its own box, before anything is asked or sent.
+  const root = useRef(null);
+  const scoresFit = () => {
+    const wrong = root.current.querySelector('input[type="number"]:invalid');
+    wrong?.reportValidity();
+    return !wrong;
+  };
+
   async function send(decision) {
     const next = await action.run(() => api.review(data.id, {
       revision: data.revision,
@@ -108,7 +116,7 @@ function Grader({ api, base, attempt }) {
   }
 
   return (
-    <div className="grid gap-5 ll-enter">
+    <div ref={root} className="grid gap-5 ll-enter">
       <PageHeader
         breadcrumbs={[{ label: t('Bài đánh giá'), to: `${base}?tab=reviews` }, { label: data.assignment.title, to: `${base}/assignments/${encodeURIComponent(data.assignment.id)}` }, { label: data.learnerName }]}
         title={data.learnerName}
@@ -147,8 +155,8 @@ function Grader({ api, base, attempt }) {
         <CanonicalErrorAlert error={action.error} />
         {!locked && missing > 0 && <p className="text-sm text-muted">{t('Còn {count} câu chưa có điểm.', { count: missing })}</p>}
         <div className="flex flex-wrap gap-2">
-          {!locked && <Button disabled={action.busy || missing > 0 || (corrected && !dirty)} onClick={() => setConfirm('return')}>{corrected ? t('Cập nhật điểm') : t('Trả kết quả')}</Button>}
-          {!locked && !corrected && <Button variant="secondary" disabled={action.busy || !dirty} onClick={() => send('save')}>{action.busy ? t('Đang lưu…') : t('Lưu tạm')}</Button>}
+          {!locked && <Button disabled={action.busy || missing > 0 || (corrected && !dirty)} onClick={() => { if (scoresFit()) setConfirm('return'); }}>{corrected ? t('Cập nhật điểm') : t('Trả kết quả')}</Button>}
+          {!locked && !corrected && <Button variant="secondary" disabled={action.busy || !dirty} onClick={() => { if (scoresFit()) void send('save'); }}>{action.busy ? t('Đang lưu…') : t('Lưu tạm')}</Button>}
           {!locked && !corrected && data.assignment.status === 'open' && <Button variant="quiet" disabled={action.busy || !form.feedback.trim()} onClick={() => setConfirm('redo')}>{t('Yêu cầu làm lại')}</Button>}
           <Button variant="quiet" onClick={() => { if (!dirty || window.confirm(t('Nội dung bạn viết chưa được lưu. Rời trang sẽ mất nội dung này. Vẫn rời trang?'))) navigate(`${base}?tab=reviews`); }}>{t('Về hàng chờ chấm')}</Button>
         </div>
