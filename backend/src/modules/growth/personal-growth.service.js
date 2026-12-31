@@ -4,6 +4,7 @@ import { normalizeTokenVersionDecimal } from '../identity/jwt.service.js';
 import { isFutureCalendarDate, isPastCalendarDate, isValidCalendarDateString } from '../../shared/date-helpers.js';
 import { isInternalHost } from '../../shared/public-url.js';
 import { createGrowthRepository } from './growth.repository.js';
+import { refreshAssessedSkill } from '../assessment/assessed-skill.js';
 import { createNotificationWriter } from '../notifications/notification.writer.js';
 import {
   parseCareerGoalCreateBody, parseCareerGoalPatchBody, parseJournalBody, parseJournalPatchBody,
@@ -235,7 +236,7 @@ export function createPersonalGrowthService({
       const list = parseListQuery(query, SKILL_LIST);
       const decoded = decodeCursor(cursor, (tuple) => tuple.length === 2 && isNonEmptySortString(tuple[0], 160) && isPositiveIdString(tuple[1]));
       return dbGateway.withTransaction(async (tx) => {
-        const toItem = (row) => ({ id: String(row.id), canonicalSkillId: String(row.canonical_skill_id), skillCode: row.skill_code, skillName: row.skill_name, skillStatus: row.skill_status, proficiencyLevel: row.proficiency_level, verificationStatus: row.verification_status, lastAssessedAt: row.last_assessed_at, lastVerifiedAt: row.last_verified_at, verifiedLevel: row.verified_level ?? null, verifiedOrganizationName: row.verified_organization_name ?? null, archivedAt: row.archived_at ?? null, createdAt: row.created_at, updatedAt: row.updated_at });
+        const toItem = (row) => ({ id: String(row.id), canonicalSkillId: String(row.canonical_skill_id), skillCode: row.skill_code, skillName: row.skill_name, skillStatus: row.skill_status, proficiencyLevel: row.proficiency_level, verificationStatus: row.verification_status, lastAssessedAt: row.last_assessed_at, assessedBy: row.assessed_by ?? null, lastVerifiedAt: row.last_verified_at, verifiedLevel: row.verified_level ?? null, verifiedOrganizationName: row.verified_organization_name ?? null, archivedAt: row.archived_at ?? null, createdAt: row.created_at, updatedAt: row.updated_at });
         const found = await repository.listSkills(tx, { ownerUserId, decoded, limit, list });
         if (list) return { items: found.rows.map(toItem), pagination: found.pagination };
         const page = buildCursorPage(found.rows.map(toItem), limit, (item) => [item.skillName, item.id]);
@@ -429,7 +430,10 @@ export function createPersonalGrowthService({
         if (existing?.archived_at) throw conflict('This skill is in your archived skills; restore it instead');
         if (existing) throw conflict('This skill is already in your profile');
         const insertId = await repository.insertUserSkill(tx, { ownerUserId, canonicalSkillId: dto.canonicalSkillId, proficiencyLevel: dto.proficiencyLevel ?? 'beginner' });
-        return { id: String(insertId), canonicalSkillId: String(skill.id), skillCode: skill.code, skillName: skill.name, proficiencyLevel: dto.proficiencyLevel ?? 'beginner', verificationStatus: 'self_reported' };
+        // Someone may have graded this skill before the learner added it here.
+        await refreshAssessedSkill(tx, { learnerUserId: ownerUserId, skillCode: skill.code });
+        const added = await repository.lockExistingUserSkill(tx, ownerUserId, dto.canonicalSkillId);
+        return { id: String(insertId), canonicalSkillId: String(skill.id), skillCode: skill.code, skillName: skill.name, proficiencyLevel: dto.proficiencyLevel ?? 'beginner', verificationStatus: added?.verification_status ?? 'self_reported' };
       });
     },
     async patchSkill({ authContext, skillId: rawId, payload, requestId = null }) {

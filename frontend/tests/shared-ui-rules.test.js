@@ -119,7 +119,7 @@ test('an employer is offered an organization page only once it is shared with th
 
 test('a page opened by its address is refused exactly when the menu does not offer it', () => {
   const addresses = {
-    pulses: '/support/pulses', feedback: '/support/feedback/new', cases: '/support/cases/c-1', evidence: '/reviews/evidence',
+    pulses: '/support/pulses', feedback: '/support/feedback/new', myAssessments: '/my-assessments/a-1', assessments: '/assessments/reviews/r-1', cases: '/support/cases/c-1', evidence: '/reviews/evidence',
     journals: '/shared-journals/j-1', analytics: '/education/reports', improvements: '/education/you-said-we-did', proposals: '/education/proposals', admin: '/admin/audit-logs',
   };
   assert.deepEqual(Object.keys(addresses), Object.keys(ORG_PAGES));

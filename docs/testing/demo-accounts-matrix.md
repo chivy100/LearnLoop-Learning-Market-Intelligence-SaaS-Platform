@@ -35,6 +35,7 @@ Tài liệu này liệt kê 38 tài khoản mẫu, dữ liệu đi kèm và các
 | Khu vực | Có gì | Đăng nhập để xem |
 |---|---|---|
 | Thị trường công nghệ thông tin | 36 kỹ năng, 6 vai trò kèm yêu cầu kỹ năng, 26 tin mẫu, 8 báo cáo, đề xuất từ điển chờ duyệt | Tin và báo cáo: không cần đăng nhập. Từ điển kỹ năng: cần đăng nhập. Quản trị: `platform-admin` |
+| Bài đánh giá | Chưa có dữ liệu mẫu; soạn và giao theo kịch bản bên dưới (6 bài tự luyện có sẵn) | Soạn, giao, chấm: `instructor`, `mentor` (chấm), `org-admin`. Làm bài: `learner-a01` đến `a10` |
 | Phát triển cá nhân | Hồ sơ, mục tiêu, kỹ năng, minh chứng, lộ trình, nhật ký, danh sách theo dõi, ghi nhận nhịp học | `learner-a01` đến `a04`, `learner-b01` |
 | Hỗ trợ học tập | Yêu cầu ở đủ các trạng thái | Người học: `learner-a01` đến `a06`; người xử lý: `instructor`, `mentor`, `org-admin` |
 | Phân tích giáo dục | Cơ cấu đào tạo, số liệu 2 tháng đã chốt, đề xuất cải tiến, mục "Bạn nói – Chúng tôi thực hiện" | `org-admin`, `instructor`; `employer` chỉ xem hai mục tổ chức đã chia sẻ |

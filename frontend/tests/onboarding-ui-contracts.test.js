@@ -25,7 +25,7 @@ const PROPOSALS_SRC = readFileSync(new URL('../src/pages/ImprovementProposalsPag
 const MOCK_SRC = readFileSync(new URL('../src/api/mock-adapter.js', import.meta.url), 'utf8');
 const BACKEND_SERVICE_SRC = readFileSync(new URL('../../backend/src/modules/onboarding/onboarding.service.js', import.meta.url), 'utf8');
 const BACKEND_CATALOG_SRC = readFileSync(new URL('../../backend/src/modules/onboarding/onboarding.catalog.js', import.meta.url), 'utf8');
-const BACKEND_SKILL_CHECK_SRC = readFileSync(new URL('../../backend/src/modules/growth/skill-check.catalog.js', import.meta.url), 'utf8');
+const BACKEND_SKILL_CHECK_SRC = readFileSync(new URL('../../backend/src/modules/growth/skill-check.service.js', import.meta.url), 'utf8');
 
 test('FINAL: zero update announcement strings or version prompts across all shells, onboarding UI, and pages', () => {
   const combined = [

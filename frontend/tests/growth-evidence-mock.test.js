@@ -113,7 +113,7 @@ test('mock skills and URL-only evidences enforce safe URLs, private default, edi
   assert.equal(deleted.deleted, true);
 });
 
-test('mock skill checks enforce Idempotency-Key replay and upgrade self_reported to assessed on pass', async () => {
+test('mock skill checks enforce Idempotency-Key replay and leave the skill status alone', async () => {
   const api = createSharedAdapterClient();
   await loginAs(api, 'learner@example.test');
 
@@ -151,7 +151,7 @@ test('mock skill checks enforce Idempotency-Key replay and upgrade self_reported
   assert.equal(first.data.data.replayed, false);
   assert.equal(first.data.data.attempt.scorePct, 100);
   assert.equal(first.data.data.attempt.passed, true);
-  assert.equal(first.data.data.userSkill.verificationStatus, 'assessed');
+  assert.equal(first.data.data.userSkill.verificationStatus, 'self_reported');
 
   const replay = await api.post(
     '/growth/skill-checks/js-core-v1/attempts',

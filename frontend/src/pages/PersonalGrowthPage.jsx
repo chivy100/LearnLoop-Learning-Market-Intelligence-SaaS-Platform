@@ -329,7 +329,7 @@ export default function PersonalGrowthPage() {
     }
     return [
       { key: 'verified', label: t('Đã duyệt minh chứng'), value: counts.verified, tone: 'success' },
-      { key: 'assessed', label: t('Đã tự đánh giá kỹ năng'), value: counts.assessed, tone: 'info' },
+      { key: 'assessed', label: t('Đã đánh giá'), value: counts.assessed, tone: 'info' },
       { key: 'self_reported', label: t('Tự khai báo'), value: counts.self_reported, tone: 'neutral' },
     ];
   }, [state.skills]);

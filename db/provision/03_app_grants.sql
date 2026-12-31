@@ -10,6 +10,14 @@ GRANT SELECT, INSERT, UPDATE ON learnloop_dev.account_closure_requests TO 'learn
 GRANT INSERT ON learnloop_dev.account_status_history TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT ON learnloop_dev.aggregate_snapshots TO 'learnloop_app'@'localhost';
 GRANT INSERT ON learnloop_dev.ai_invocation_logs TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.assessment_answers TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT ON learnloop_dev.assessment_assignment_people TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.assessment_assignments TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.assessment_attempts TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.assessment_questions TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.assessment_rubrics TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT ON learnloop_dev.assessment_versions TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.assessments TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT ON learnloop_dev.audit_logs TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.auth_sessions TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.canonical_roles TO 'learnloop_app'@'localhost';

@@ -1,10 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
-import { BarChart3, Bell, BookMarked, Bookmark, Building2, ChevronRight, CircleHelp, CircleUserRound, ClipboardCheck, Contact, Database, HeartPulse, Inbox, Lightbulb, Megaphone, MessageSquareText, NotebookPen, School, ScrollText, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UserCog, UsersRound } from 'lucide-react';
+import { BarChart3, Bell, BookMarked, Bookmark, Building2, ChevronRight, CircleHelp, CircleUserRound, ClipboardCheck, Contact, Database, HeartPulse, Inbox, Lightbulb, Megaphone, MessageSquareText, NotebookPen, School, ScrollText, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UserCog, UsersRound , ClipboardList, FileCheck2 } from 'lucide-react';
 import { cn } from './utils.js';
 import { t } from '../../i18n/locale.js';
 
 // The same pictogram as the menu entry that leads to the page.
 const PAGE_ICONS = [
+  [/my-assessments/, ClipboardList], [/assessments/, FileCheck2],
   [/moderation/, ShieldCheck], [/platform-admin\/orgs/, Building2], [/platform-admin\/users/, Contact],
   [/audit/, ScrollText], [/support-audit/, ShieldAlert], [/market\/sources/, Database], [/market\/imports/, Upload],
   [/platform-admin\/market\/taxonomy/, BookMarked], [/growth\/pulses/, HeartPulse], [/growth/, Sprout],

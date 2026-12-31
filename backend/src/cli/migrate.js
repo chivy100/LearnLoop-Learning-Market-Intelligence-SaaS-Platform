@@ -183,7 +183,7 @@ function removeLeadingComments(statement) {
 
 function extractTableName(statement, command, targetDatabase) {
   const normalized = removeLeadingComments(statement);
-  const tableKeyword = command === 'UPDATE' ? '' : '\\s+TABLE';
+  const tableKeyword = command === 'UPDATE' ? '' : command === 'INSERT' ? '\\s+INTO' : '\\s+TABLE';
   const optionalCreateClause = command === 'CREATE' ? '(?:\\s+IF\\s+NOT\\s+EXISTS)?' : '';
   const match = new RegExp(`^${command}${tableKeyword}\\s+${optionalCreateClause}\\s*(?:(?:\\x60([^\\x60]+)\\x60|([A-Za-z0-9_$]+))\\s*\\.\\s*)?(?:\\x60([^\\x60]+)\\x60|([A-Za-z0-9_$]+))`, 'i').exec(normalized);
   if (!match) throw migrationError('MIGRATION_PRIVILEGES_UNSUPPORTED');
@@ -204,6 +204,20 @@ export function collectMigrationPrivilegeRequirements(migrations, targetDatabase
   const migrationTables = new Set();
   const backfillTables = new Set();
   const backfillReadTables = new Set();
+  const seededTables = new Set();
+  // Words inside quoted text are data, not table names.
+  const collectReadTables = (statement) => {
+    const sql = statement.replace(/'(?:[^'\\]|\\[\s\S]|'')*'/g, "''");
+    const referencePattern = /\b(?:FROM|JOIN)\s+(?:(?:`([^`]+)`|([A-Za-z0-9_$]+))\s*\.\s*)?(?:`([^`]+)`|([A-Za-z0-9_$]+))/gi;
+    for (const match of sql.matchAll(referencePattern)) {
+      const schema = match[1] ?? match[2];
+      const table = match[3] ?? match[4];
+      if (schema && schema.toLowerCase() !== targetDatabase.toLowerCase()) {
+        throw migrationError('MIGRATION_PRIVILEGES_UNSUPPORTED');
+      }
+      backfillReadTables.add(table.toLowerCase());
+    }
+  };
 
   for (const migration of migrations) {
     for (const statement of migration.statements ?? []) {
@@ -217,15 +231,11 @@ export function collectMigrationPrivilegeRequirements(migrations, targetDatabase
       } else if (/^UPDATE\b/i.test(normalized)) {
         const targetTable = extractTableName(normalized, 'UPDATE', targetDatabase);
         backfillTables.add(targetTable);
-        const referencePattern = /\b(?:FROM|JOIN)\s+(?:(?:`([^`]+)`|([A-Za-z0-9_$]+))\s*\.\s*)?(?:`([^`]+)`|([A-Za-z0-9_$]+))/gi;
-        for (const match of normalized.matchAll(referencePattern)) {
-          const schema = match[1] ?? match[2];
-          const table = match[3] ?? match[4];
-          if (schema && schema.toLowerCase() !== targetDatabase.toLowerCase()) {
-            throw migrationError('MIGRATION_PRIVILEGES_UNSUPPORTED');
-          }
-          backfillReadTables.add(table.toLowerCase());
-        }
+        collectReadTables(normalized);
+      } else if (/^INSERT\s+INTO\b/i.test(normalized)) {
+        // Data the product ships with, such as the practice quizzes.
+        seededTables.add(extractTableName(normalized, 'INSERT', targetDatabase));
+        collectReadTables(normalized);
       } else if (/^(?:CREATE|ALTER|DROP|TRUNCATE|DELETE|INSERT|REPLACE)\b/i.test(normalized)) {
         throw migrationError('MIGRATION_PRIVILEGES_UNSUPPORTED');
       }
@@ -240,6 +250,9 @@ export function collectMigrationPrivilegeRequirements(migrations, targetDatabase
     tablePrivileges.set(table, privileges);
   }
 
+  for (const table of seededTables) {
+    tablePrivileges.set(table, new Set([...(tablePrivileges.get(table) ?? []), 'INSERT']));
+  }
   for (const table of backfillTables) {
     const privileges = tablePrivileges.get(table) ?? new Set();
     privileges.add('SELECT');

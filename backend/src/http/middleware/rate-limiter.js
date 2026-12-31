@@ -642,6 +642,10 @@ export function createAuthRateLimiters({
   const mfaUser = perUser('mfa', 12);
   const communityWriteUser = perUser('communityWrite', 120);
   const communityPublishUser = perUser('communityPublish', 40);
+  const assessmentReadUser = perUser('assessmentRead', 600);
+  const assessmentWriteUser = perUser('assessmentWrite', 300);
+  // Answers are saved while a learner types, so this one is roomy.
+  const assessmentAnswerUser = perUser('assessmentAnswer', 1500);
   const communityReportUser = perUser('communityReport', 20);
 
   async function shutdown() {
@@ -686,6 +690,9 @@ export function createAuthRateLimiters({
     communityWriteUser,
     communityPublishUser,
     communityReportUser,
+    assessmentReadUser,
+    assessmentWriteUser,
+    assessmentAnswerUser,
     trackedStores: Object.freeze([...trackedStores]),
     shutdown,
   });

@@ -433,6 +433,17 @@
       "reason": "Adds uploaded files, file evidence and two-step sign-in."
     },
     {
+      "id": "032_assessments",
+      "kind": "migration",
+      "file": "032_assessments.sql",
+      "status": "ACTIVE",
+      "sha256": "668c49ea4de473c1fdb64c8343ac740891c7993d7d615ab8c568cfa3d14c98f9",
+      "dependsOn": [
+        "031_files_and_mfa"
+      ],
+      "reason": "Assessments: question bank, rubrics, versions, assignments, attempts and grading; practice quizzes move from code to data"
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

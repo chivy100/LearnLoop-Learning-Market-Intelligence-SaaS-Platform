@@ -140,7 +140,11 @@ export default function SkillsSection({
                       {verifiedAtOtherLevel ? ` ${t('Mức {level} đang chọn là do bạn tự khai.', { level: SKILL_LEVEL_LABELS[skill.proficiencyLevel] })}` : ''}
                     </p>
                   )}
-                  {skill.verificationStatus === 'assessed' && <p className="mt-2 text-sm text-muted">{t('Bài tự đánh giá không xác nhận mức trình độ.')}</p>}
+                  {skill.verificationStatus === 'assessed' && (
+                    <p className="mt-2 text-sm text-muted">
+                      {skill.assessedBy === 'assignment' ? t('Người chấm đã cho đạt một bài đánh giá gắn với kỹ năng này. Đây không phải chứng chỉ.') : t('Từ bài tự luyện trước đây, không xác nhận mức trình độ.')}
+                    </p>
+                  )}
                   <div className="mt-3">
                     <Button
                       type="button"

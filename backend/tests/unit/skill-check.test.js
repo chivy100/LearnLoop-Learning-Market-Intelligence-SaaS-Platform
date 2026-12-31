@@ -7,12 +7,8 @@ import { createGlobalErrorHandler } from '../../src/http/error-handler.js';
 import { createAuthRateLimiters } from '../../src/http/middleware/rate-limiter.js';
 import { createPersonalGrowthRouter } from '../../src/modules/growth/personal-growth.routes.js';
 import { createPersonalGrowthService } from '../../src/modules/growth/personal-growth.service.js';
-import {
-  createSkillCheckCatalogPort,
-  DEFAULT_SKILL_CHECK_CATALOG,
-  SKILL_CHECK_DISCLAIMER,
-} from '../../src/modules/growth/skill-check.catalog.js';
-import { createSkillCheckService } from '../../src/modules/growth/skill-check.service.js';
+import { PRACTICE_ID, practiceQuizRows } from '../helpers/practice-quiz.js';
+import { createSkillCheckService, SKILL_CHECK_DISCLAIMER } from '../../src/modules/growth/skill-check.service.js';
 
 function createSkillCheckHarness({
   ownerUserId = 7,
@@ -25,12 +21,14 @@ function createSkillCheckHarness({
 } = {}) {
   const statements = [];
   const storedAttempts = attempts.map((a) => ({ ...a }));
-  let currentVerification = verificationStatus;
+  const currentVerification = verificationStatus;
   let rollbacks = 0;
 
   const tx = {
     async execute(sql, params = []) {
       statements.push({ sql, params });
+      const quiz = practiceQuizRows(sql, params);
+      if (quiz) return quiz;
       if (sql.includes('FROM users WHERE id = ?')) {
         return [[{ id: ownerUserId, status: userStatus, token_version: tokenVersion }], []];
       }
@@ -71,17 +69,11 @@ function createSkillCheckHarness({
           idempotency_key: params[4],
           score_pct: params[5],
           passed: params[6],
+          answers: params[7],
           submitted_at: '2026-12-21T10:00:00.000Z',
         };
         storedAttempts.push(inserted);
         return [{ insertId: inserted.id }, []];
-      }
-      if (sql.startsWith('UPDATE user_skills') && sql.includes("verification_status = 'assessed'")) {
-        currentVerification = 'assessed';
-        return [{ affectedRows: 1 }, []];
-      }
-      if (sql.startsWith('UPDATE user_skills')) {
-        return [{ affectedRows: 1 }, []];
       }
       throw new Error(`Unexpected SQL: ${sql}`);
     },
@@ -134,21 +126,6 @@ const FAILING_NODE_ANSWERS = [
   { questionId: 'node-q3', optionId: 'a' },
 ];
 
-test('catalog port validates structure and strips answer keys from learner DTO', () => {
-  const port = createSkillCheckCatalogPort(DEFAULT_SKILL_CHECK_CATALOG);
-  const check = port.findActiveBySkillCode('NODEJS-BACKEND');
-  assert.ok(check);
-  const dto = port.toLearnerCheckDto(check);
-  assert.equal(dto.disclaimer, SKILL_CHECK_DISCLAIMER);
-  assert.equal(dto.passingScorePct, 70);
-  for (const q of dto.questions) {
-    assert.equal(Object.hasOwn(q, 'correctOptionId'), false);
-    assert.equal(Object.hasOwn(q, 'studyTip'), false);
-  }
-  assert.throws(() => createSkillCheckCatalogPort([{ code: 'BAD CODE!', version: '1.0' }]));
-  assert.throws(() => createSkillCheckCatalogPort([DEFAULT_SKILL_CHECK_CATALOG[0], DEFAULT_SKILL_CHECK_CATALOG[0]]));
-});
-
 test('getSkillCheck strips answer keys, includes disclaimer, and enforces LIMIT 50 history', async () => {
   const h = createSkillCheckHarness({
     attempts: [
@@ -157,32 +134,33 @@ test('getSkillCheck strips answer keys, includes disclaimer, and enforces LIMIT 
   });
   const result = await h.service.getSkillCheck({ authContext: h.authContext, userSkillId: '11' });
   assert.equal(result.disclaimer, SKILL_CHECK_DISCLAIMER);
-  assert.equal(result.check.code, 'check-nodejs-backend');
-  assert.equal(result.check.questions.every((q) => !('correctOptionId' in q) && !('studyTip' in q)), true);
+  assert.equal(result.check.code, PRACTICE_ID);
+  assert.equal(result.check.questions.every((q) => !('correctOptionId' in q) && !('explanation' in q)), true);
   assert.equal(result.attempts[0].skillCheckVersion, '0.9');
   assert.match(h.statements.find(({ sql }) => sql.includes('LIMIT 50')).sql, /LIMIT 50/u);
 });
 
-test('deterministic grading upgrades self_reported -> assessed on pass and never downgrades verified', async () => {
+test('a practice quiz is scored and its answers are kept, but it never changes the status of a skill', async () => {
   const pass = createSkillCheckHarness({ verificationStatus: 'self_reported' });
   const passRes = await pass.service.submitSkillCheckAttempt({
     authContext: pass.authContext,
-    checkCode: 'check-nodejs-backend',
+    checkCode: PRACTICE_ID,
     payload: { userSkillId: '11', answers: PASSING_NODE_ANSWERS },
     idempotencyKey: 'idem-pass-1',
   });
   assert.equal(passRes.replayed, false);
   assert.equal(passRes.attempt.scorePct, 100);
   assert.equal(passRes.attempt.passed, true);
-  assert.equal(passRes.userSkill.verificationStatus, 'assessed');
-  assert.equal(pass.currentVerification, 'assessed');
+  assert.equal(passRes.userSkill.verificationStatus, 'self_reported');
+  assert.equal(pass.statements.some(({ sql }) => sql.startsWith('UPDATE user_skills')), false);
+  assert.deepEqual(JSON.parse(pass.storedAttempts[0].answers), { 'node-q1': 'a', 'node-q2': 'b', 'node-q3': 'c' });
   assert.equal(passRes.disclaimer, SKILL_CHECK_DISCLAIMER);
-  assert.equal(JSON.stringify(passRes).includes('correctOptionId'), false);
+  assert.equal(JSON.stringify(passRes).includes('correct"'), false);
 
   const fail = createSkillCheckHarness({ verificationStatus: 'self_reported' });
   const failRes = await fail.service.submitSkillCheckAttempt({
     authContext: fail.authContext,
-    checkCode: 'check-nodejs-backend',
+    checkCode: PRACTICE_ID,
     payload: { userSkillId: '11', answers: FAILING_NODE_ANSWERS },
     idempotencyKey: 'idem-fail-1',
   });
@@ -190,12 +168,12 @@ test('deterministic grading upgrades self_reported -> assessed on pass and never
   assert.equal(failRes.attempt.scorePct, 33);
   assert.equal(failRes.userSkill.verificationStatus, 'self_reported');
   assert.equal(fail.currentVerification, 'self_reported');
-  assert.equal(failRes.reviewGuidance.length, 2);
+  assert.deepEqual(failRes.reviewGuidance, ['Study node-q2', 'Study node-q3']);
 
   const verifiedPass = createSkillCheckHarness({ verificationStatus: 'verified' });
   const vpRes = await verifiedPass.service.submitSkillCheckAttempt({
     authContext: verifiedPass.authContext,
-    checkCode: 'check-nodejs-backend',
+    checkCode: PRACTICE_ID,
     payload: { userSkillId: '11', answers: PASSING_NODE_ANSWERS },
     idempotencyKey: 'idem-vp-1',
   });
@@ -205,7 +183,7 @@ test('deterministic grading upgrades self_reported -> assessed on pass and never
   const verifiedFail = createSkillCheckHarness({ verificationStatus: 'verified' });
   const vfRes = await verifiedFail.service.submitSkillCheckAttempt({
     authContext: verifiedFail.authContext,
-    checkCode: 'check-nodejs-backend',
+    checkCode: PRACTICE_ID,
     payload: { userSkillId: '11', answers: FAILING_NODE_ANSWERS },
     idempotencyKey: 'idem-vf-1',
   });
@@ -218,7 +196,7 @@ test('enforces tamper guards, Idempotency-Key replay/conflict, ownership 404, an
   await assert.rejects(
     h.service.submitSkillCheckAttempt({
       authContext: h.authContext,
-      checkCode: 'check-nodejs-backend',
+      checkCode: PRACTICE_ID,
       payload: { userSkillId: '11', answers: PASSING_NODE_ANSWERS, scorePct: 100 },
       idempotencyKey: 'idem-tamper',
     }),
@@ -227,7 +205,7 @@ test('enforces tamper guards, Idempotency-Key replay/conflict, ownership 404, an
   await assert.rejects(
     h.service.submitSkillCheckAttempt({
       authContext: h.authContext,
-      checkCode: 'check-nodejs-backend',
+      checkCode: PRACTICE_ID,
       payload: { userSkillId: '11', answers: PASSING_NODE_ANSWERS },
       idempotencyKey: '',
     }),
@@ -236,7 +214,7 @@ test('enforces tamper guards, Idempotency-Key replay/conflict, ownership 404, an
   await assert.rejects(
     h.service.submitSkillCheckAttempt({
       authContext: h.authContext,
-      checkCode: 'check-nodejs-backend',
+      checkCode: PRACTICE_ID,
       payload: { userSkillId: '11', answers: [{ questionId: 'unknown-q', optionId: 'a' }] },
       idempotencyKey: 'idem-unknown-q',
     }),
@@ -245,7 +223,7 @@ test('enforces tamper guards, Idempotency-Key replay/conflict, ownership 404, an
   await assert.rejects(
     h.service.submitSkillCheckAttempt({
       authContext: h.authContext,
-      checkCode: 'check-nodejs-backend',
+      checkCode: PRACTICE_ID,
       payload: { userSkillId: '11', answers: [{ questionId: 'node-q1', optionId: 'a' }, { questionId: 'node-q1', optionId: 'b' }] },
       idempotencyKey: 'idem-dup-q',
     }),
@@ -254,13 +232,13 @@ test('enforces tamper guards, Idempotency-Key replay/conflict, ownership 404, an
 
   const first = await h.service.submitSkillCheckAttempt({
     authContext: h.authContext,
-    checkCode: 'check-nodejs-backend',
+    checkCode: PRACTICE_ID,
     payload: { userSkillId: '11', answers: PASSING_NODE_ANSWERS },
     idempotencyKey: 'idem-replay-1',
   });
   const replay = await h.service.submitSkillCheckAttempt({
     authContext: h.authContext,
-    checkCode: 'check-nodejs-backend',
+    checkCode: PRACTICE_ID,
     payload: { userSkillId: '11', answers: PASSING_NODE_ANSWERS },
     idempotencyKey: 'idem-replay-1',
   });
@@ -272,7 +250,7 @@ test('enforces tamper guards, Idempotency-Key replay/conflict, ownership 404, an
   await assert.rejects(
     h.service.submitSkillCheckAttempt({
       authContext: h.authContext,
-      checkCode: 'check-sql-data-modeling',
+      checkCode: '5ca1ab1e-0032-4000-8000-000000000002',
       payload: { userSkillId: '11', answers: PASSING_NODE_ANSWERS },
       idempotencyKey: 'idem-replay-1',
     }),
@@ -314,7 +292,7 @@ test('HTTP routes enforce auth, content type, 201 create vs 200 replay, and moun
     assert.equal((await fetch(`${base}/api/v1/growth/skill-checks/11`)).status, 401);
     const getOk = await fetch(`${base}/api/v1/growth/skill-checks/11`, { headers: { 'x-test-user': '7' } });
     assert.equal(getOk.status, 200);
-    const wrongType = await fetch(`${base}/api/v1/growth/skill-checks/check-nodejs-backend/attempts`, {
+    const wrongType = await fetch(`${base}/api/v1/growth/skill-checks/${PRACTICE_ID}/attempts`, {
       method: 'POST',
       headers: { 'x-test-user': '7', 'content-type': 'text/plain', 'idempotency-key': 'k1' },
       body: 'invalid',
@@ -322,13 +300,13 @@ test('HTTP routes enforce auth, content type, 201 create vs 200 replay, and moun
     assert.equal(wrongType.status, 400);
     assert.equal((await wrongType.json()).error.code, 'INVALID_CONTENT_TYPE');
 
-    const created = await fetch(`${base}/api/v1/growth/skill-checks/check-nodejs-backend/attempts`, {
+    const created = await fetch(`${base}/api/v1/growth/skill-checks/${PRACTICE_ID}/attempts`, {
       method: 'POST',
       headers: { 'x-test-user': '7', 'content-type': 'application/json', 'idempotency-key': 'k-http-1' },
       body: JSON.stringify({ userSkillId: '11', answers: PASSING_NODE_ANSWERS }),
     });
     assert.equal(created.status, 201);
-    const replayed = await fetch(`${base}/api/v1/growth/skill-checks/check-nodejs-backend/attempts`, {
+    const replayed = await fetch(`${base}/api/v1/growth/skill-checks/${PRACTICE_ID}/attempts`, {
       method: 'POST',
       headers: { 'x-test-user': '7', 'content-type': 'application/json', 'idempotency-key': 'k-http-1' },
       body: JSON.stringify({ userSkillId: '11', answers: PASSING_NODE_ANSWERS }),

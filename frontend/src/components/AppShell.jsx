@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BarChart3, CircleHelp, ClipboardCheck, HeartPulse, House, Inbox, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UsersRound, X, School, NotebookPen, Lightbulb, Megaphone, UserCog, FileClock, Building2, Contact, ScrollText, Database, BookMarked, Bookmark, CircleUserRound } from 'lucide-react';
+import { BarChart3, CircleHelp, ClipboardCheck, HeartPulse, House, Inbox, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UsersRound, X, School, NotebookPen, Lightbulb, Megaphone, UserCog, FileClock, Building2, Contact, ScrollText, Database, BookMarked, Bookmark, CircleUserRound , ClipboardList, FileCheck2 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import SkipLink from './SkipLink.jsx';
 import BrandLogo from './BrandLogo.jsx';
@@ -187,6 +187,18 @@ function Shell() {
                     <span>{t('Gửi phản hồi an toàn')}</span>
                   </NavLink>
                 )}
+                {mayOpen('myAssessments') && (
+                  <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/my-assessments`} title={t('Bài được giao')}>
+                    <ClipboardList size={16} aria-hidden="true" />
+                    <span>{t('Bài được giao')}</span>
+                  </NavLink>
+                )}
+                {mayOpen('assessments') && (
+                  <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/assessments`} title={t('Bài đánh giá')}>
+                    <FileCheck2 size={16} aria-hidden="true" />
+                    <span>{t('Bài đánh giá')}</span>
+                  </NavLink>
+                )}
                 {mayOpen('cases') && (
                   <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/support/cases`} title={t('Hàng đợi hỗ trợ')} data-tour-anchor="support.case_queue">
                     <Inbox size={16} aria-hidden="true" />
@@ -264,6 +276,10 @@ function Shell() {
                     <NavLink className="sidebar-link" to="/platform-admin/audit-logs" title={t('Kiểm toán nền tảng')}>
                       <ScrollText size={16} aria-hidden="true" />
                       <span>{t('Kiểm toán nền tảng')}</span>
+                    </NavLink>
+                    <NavLink className="sidebar-link" to="/platform-admin/assessments" title={t('Đề mẫu và bài tự luyện')}>
+                      <FileCheck2 size={16} aria-hidden="true" />
+                      <span>{t('Đề mẫu và bài tự luyện')}</span>
                     </NavLink>
                     <NavLink className="sidebar-link" to="/platform-admin/support-audit" title={t('Truy xuất ngoại lệ')} data-tour-anchor="platform.support_audit">
                       <ShieldAlert size={16} aria-hidden="true" />
@@ -371,6 +387,8 @@ function Shell() {
                 {encodedActiveOrgId && showOrgSection && (
                   <NavGroup id="org" title={t('Tổ chức hiện tại')}>
                     {mayOpen('feedback') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/support/feedback`}><MessageSquareText size={16} aria-hidden="true" /><span>{t('Gửi phản hồi an toàn')}</span></NavLink>}
+                    {mayOpen('myAssessments') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/my-assessments`}><ClipboardList size={16} aria-hidden="true" /><span>{t('Bài được giao')}</span></NavLink>}
+                    {mayOpen('assessments') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/assessments`}><FileCheck2 size={16} aria-hidden="true" /><span>{t('Bài đánh giá')}</span></NavLink>}
                     {mayOpen('cases') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/support/cases`}><Inbox size={16} aria-hidden="true" /><span>{t('Hàng đợi hỗ trợ')}</span>{casesCount}</NavLink>}
                     {mayOpen('evidence') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/reviews/evidence`}><ClipboardCheck size={16} aria-hidden="true" /><span>{t('Duyệt minh chứng')}</span></NavLink>}
                     {mayOpen('journals') && <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/shared-journals`}><NotebookPen size={16} aria-hidden="true" /><span>{t('Nhật ký được chia sẻ')}</span></NavLink>}
@@ -395,6 +413,7 @@ function Shell() {
                         <NavLink className="sidebar-link" to="/platform-admin/orgs"><Building2 size={16} aria-hidden="true" /><span>{t('Tổ chức')}</span></NavLink>
                         <NavLink className="sidebar-link" to="/platform-admin/users"><Contact size={16} aria-hidden="true" /><span>{t('Người dùng')}</span></NavLink>
                         <NavLink className="sidebar-link" to="/platform-admin/audit-logs"><ScrollText size={16} aria-hidden="true" /><span>{t('Kiểm toán nền tảng')}</span></NavLink>
+                        <NavLink className="sidebar-link" to="/platform-admin/assessments"><FileCheck2 size={16} aria-hidden="true" /><span>{t('Đề mẫu và bài tự luyện')}</span></NavLink>
                         <NavLink className="sidebar-link" to="/platform-admin/support-audit"><ShieldAlert size={16} aria-hidden="true" /><span>{t('Truy xuất ngoại lệ')}</span></NavLink>
                         <NavLink className="sidebar-link" to="/platform-admin/market/sources"><Database size={16} aria-hidden="true" /><span>{t('Nguồn dữ liệu IT')}</span></NavLink>
                         <NavLink className="sidebar-link" to="/platform-admin/market/imports"><Upload size={16} aria-hidden="true" /><span>{t('Nhập dữ liệu CSV')}</span></NavLink>

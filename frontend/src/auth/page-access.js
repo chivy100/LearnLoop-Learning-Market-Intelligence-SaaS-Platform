@@ -10,6 +10,9 @@ const has = (...wanted) => (roles) => wanted.some((role) => roles.includes(role)
 export const ORG_PAGES = Object.freeze({
   pulses: { path: /^\/support\/pulses$/, roles: ['learner'], allows: canUseOrganizationPulses },
   feedback: { path: /^\/support\/feedback(\/|$)/, roles: ['learner'] },
+  myAssessments: { path: /^\/my-assessments(\/|$)/, roles: ['learner'] },
+  // Instructors and Org Admins write and assign; instructors and mentors grade.
+  assessments: { path: /^\/assessments(\/|$)/, roles: ['instructor', 'mentor', 'org_admin'] },
   cases: { path: /^\/support\/cases(\/|$)/, roles: ['instructor', 'mentor', 'org_admin'] },
   // Only an instructor can be assigned to a class, and a review needs that assignment.
   evidence: { path: /^\/reviews\/evidence$/, roles: ['instructor'] },

@@ -13,6 +13,8 @@ import {
   ShieldCheck,
   Sparkles,
   Users,
+  ClipboardList,
+  FileCheck2,
 } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import { resolveDashboardArchetype, teaches } from './dashboard-model.js';
@@ -81,6 +83,15 @@ const GUIDES = Object.freeze([
     cta: t('Mở Check-in học tập'),
   },
   {
+    id: 'assigned-work',
+    role: 'learner',
+    icon: ClipboardList,
+    title: t('Làm bài được giao'),
+    description: t('Mở "Bài được giao" trong tổ chức, xem số câu, thời gian và hạn nộp rồi làm. Câu trả lời tự lưu. Có kết quả, bạn nhận thông báo.'),
+    to: '/app',
+    cta: t('Về Trang tổng quan'),
+  },
+  {
     id: 'market-explore',
     role: 'learner',
     icon: Briefcase,
@@ -88,6 +99,15 @@ const GUIDES = Object.freeze([
     description: t('Khám phá tin tuyển dụng IT đã kiểm duyệt nguồn, xem báo cáo xu hướng theo kỳ và lưu danh sách theo dõi riêng.'),
     to: '/market/jobs',
     cta: t('Mở Việc làm IT'),
+  },
+  {
+    id: 'instructor-assessments',
+    role: 'instructor_mentor',
+    icon: FileCheck2,
+    title: t('Soạn đề, giao bài và chấm'),
+    description: t('Trong "Bài đánh giá", giảng viên soạn đề, xuất bản và giao cho lớp; giảng viên và mentor chấm, nhận xét hoặc yêu cầu làm lại.'),
+    to: '/app',
+    cta: t('Về Trang tổng quan'),
   },
   {
     id: 'instructor-evidence',
@@ -104,6 +124,15 @@ const GUIDES = Object.freeze([
     icon: HeartPulse,
     title: t('Xử lý hàng đợi phản hồi ẩn danh'),
     description: t('Phân loại, tiếp nhận và phản hồi hồ sơ học tập mà không lộ danh tính người gửi.'),
+    to: '/app',
+    cta: t('Về Trang tổng quan'),
+  },
+  {
+    id: 'admin-assessments',
+    role: 'org_admin',
+    icon: FileCheck2,
+    title: t('Giao bài cho cả tổ chức và theo dõi'),
+    description: t('Trong "Bài đánh giá", bạn soạn và giao bài. Bài làm và điểm của từng người chỉ người chấm xem được.'),
     to: '/app',
     cta: t('Về Trang tổng quan'),
   },
@@ -133,6 +162,15 @@ const GUIDES = Object.freeze([
     description: t('Nắm bắt kỹ năng cốt lõi theo vai trò IT và đối chiếu dữ liệu tổng hợp theo kỳ.'),
     to: '/market/reports',
     cta: t('Mở Báo cáo thị trường'),
+  },
+  {
+    id: 'platform-assessments',
+    role: 'platform_admin',
+    icon: FileCheck2,
+    title: t('Đề mẫu và bài tự luyện'),
+    description: t('Soạn đề mẫu để tổ chức chép về dùng, và bài tự luyện một đáp án đúng cho mọi người học.'),
+    to: '/platform-admin/assessments',
+    cta: t('Mở Đề mẫu và bài tự luyện'),
   },
   {
     id: 'platform-ops',

@@ -1,3 +1,4 @@
+import { PRACTICE_ID, practiceQuizRows } from '../helpers/practice-quiz.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
@@ -217,6 +218,8 @@ test('concurrent duplicate Idempotency-Key creates once and replays once; malfor
   let tail = Promise.resolve();
   const tx = {
     async execute(sql, params = []) {
+      const quiz = practiceQuizRows(sql, params);
+      if (quiz) return quiz;
       if (sql.includes('FROM users WHERE id = ?')) return [[{ id: 7, status: 'active', token_version: '1' }], []];
       if (sql.includes('FROM skill_check_attempts') && sql.includes('idempotency_key = ?')) {
         const hit = attempts.find((a) => a.idempotency_key === params[1]);
@@ -251,8 +254,8 @@ test('concurrent duplicate Idempotency-Key creates once and replays once; malfor
     { questionId: 'node-q3', optionId: 'c' },
   ];
   const results = await Promise.allSettled([
-    service.submitSkillCheckAttempt({ authContext: { userId: 7, tokenVersion: '1' }, checkCode: 'check-nodejs-backend', payload: { userSkillId: '11', answers }, idempotencyKey: 'conc-key' }),
-    service.submitSkillCheckAttempt({ authContext: { userId: 7, tokenVersion: '1' }, checkCode: 'check-nodejs-backend', payload: { userSkillId: '11', answers }, idempotencyKey: 'conc-key' }),
+    service.submitSkillCheckAttempt({ authContext: { userId: 7, tokenVersion: '1' }, checkCode: PRACTICE_ID, payload: { userSkillId: '11', answers }, idempotencyKey: 'conc-key' }),
+    service.submitSkillCheckAttempt({ authContext: { userId: 7, tokenVersion: '1' }, checkCode: PRACTICE_ID, payload: { userSkillId: '11', answers }, idempotencyKey: 'conc-key' }),
   ]);
   assert.equal(results.every((r) => r.status === 'fulfilled'), true);
   assert.equal(results.filter((r) => r.value.replayed === false).length, 1);

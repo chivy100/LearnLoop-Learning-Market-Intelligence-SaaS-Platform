@@ -32,6 +32,10 @@ Mã theo chuẩn TOTP, khóa bí mật được mã hóa bằng `MFA_ENCRYPTION_
 
 Dọn tệp không dùng, nhắc hạn và các việc định kỳ chạy trong tiến trình máy chủ, mỗi việc lấy khóa trong MySQL trước khi chạy. Không thêm Redis hay hệ thống hàng đợi khi chưa cần.
 
+### Bài đánh giá
+
+Mỗi lần xuất bản tạo một phiên bản không đổi; bài đã giao giữ đúng phiên bản đó. Thời gian, số lần làm và điểm chỉ do máy chủ quyết định; hết giờ, máy chủ tự nộp kể cả khi người học đã đóng trang. Đáp án đúng chỉ hiện khi đề cho phép và không còn ai nộp được nữa. Bài tự luyện không đổi trạng thái kỹ năng; trạng thái "đã đánh giá" chỉ đến từ bài được giao, có người chấm cho đạt.
+
 ### Khi cần nhiều tiến trình
 
 Giới hạn tần suất và chống gửi lặp đang nằm trong bộ nhớ của một tiến trình. Trước khi chạy từ hai tiến trình trở lên phải chuyển hai phần này sang nơi dùng chung. Tệp tải lên cũng phải chuyển sang nơi mọi tiến trình đọc được.

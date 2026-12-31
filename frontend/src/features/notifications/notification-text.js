@@ -69,6 +69,8 @@ function proposalDecided(status, title) {
   return t('Đề xuất “{title}” đang tạm hoãn. Mở đề xuất để xem lý do.', { title });
 }
 
+const assignedWork = (item) => orgPage(item, `my-assessments/${encodeURIComponent(item.params.assignmentId)}`);
+
 function evidenceReviewed(outcome, organization) {
   if (outcome === 'approved') return t('Minh chứng của bạn đã được {organization} duyệt.', { organization });
   if (outcome === 'needs_revision') return t('Minh chứng của bạn cần chỉnh sửa trước khi {organization} duyệt.', { organization });
@@ -109,6 +111,12 @@ const DESCRIBE = Object.freeze({
     : t('Đề nghị truy xuất danh tính của bạn tại {organization} đã được thực hiện.', { organization }), to: orgPage(item, `support/cases/${encodeURIComponent(item.params.caseRef)}`) }),
   SUPPORT_CASE_REASSIGNED: (item, organization) => ({ text: t('Một phản hồi bạn đang phụ trách tại {organization} đã chuyển cho người khác.', { organization }) }),
   SUPPORT_CASE_CLOSED: (item, organization) => ({ text: t('Một phản hồi bạn phụ trách tại {organization} đã được đóng.', { organization }), to: orgPage(item, `support/cases/${encodeURIComponent(item.params.caseRef)}`) }),
+  ASSESSMENT_ASSIGNED: (item, organization) => ({ text: t('Bạn được giao bài “{title}” tại {organization}.', { title: item.params.title, organization }), to: assignedWork(item) }),
+  ASSESSMENT_DUE_SOON: (item) => ({ text: t('Bài “{title}” sắp đến hạn nộp.', { title: item.params.title }), to: assignedWork(item) }),
+  ASSESSMENT_WAITING_REVIEW: (item) => ({ text: t('Có bài “{title}” đang chờ bạn chấm.', { title: item.params.title }), to: orgPage(item, 'assessments?tab=reviews') }),
+  ASSESSMENT_RETURNED: (item) => ({ text: item.params.status === 'redo'
+    ? t('Người chấm yêu cầu bạn làm lại bài “{title}”.', { title: item.params.title })
+    : t('Bài “{title}” đã có kết quả.', { title: item.params.title }), to: assignedWork(item) }),
   EVIDENCE_WAITING: (item, organization) => ({ text: t('Bạn có minh chứng mới cần duyệt tại {organization}.', { organization }), to: orgPage(item, 'reviews/evidence') }),
   EVIDENCE_REVIEWED: (item, organization) => ({ text: evidenceReviewed(item.params.outcome, organization), to: '/growth/skills' }),
   JOURNAL_SHARED: (item, organization) => ({ text: t('Một người học tại {organization} đã chia sẻ nhật ký với bạn.', { organization }), to: orgPage(item, `shared-journals/${encodeURIComponent(item.params.journalId)}`) }),

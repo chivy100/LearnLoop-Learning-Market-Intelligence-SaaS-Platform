@@ -182,6 +182,18 @@ export function createAccountLifecycleRepository() {
       [userId],
     );
     await tx.execute('DELETE FROM skill_check_attempts WHERE owner_user_id = ?', [userId]);
+    // Scores stay so that finished class results keep adding up; what the person wrote and was told goes.
+    await tx.execute(
+      `UPDATE assessment_answers s JOIN assessment_attempts t ON t.id = s.attempt_id
+          SET s.answer = NULL, s.stored_file_id = NULL, s.comment_text = NULL, s.updated_at = UTC_TIMESTAMP(3) WHERE t.learner_user_id = ?`,
+      [userId],
+    );
+    await tx.execute(
+      `UPDATE assessment_attempts SET feedback_text = NULL, redacted_at = UTC_TIMESTAMP(3), revision = revision + 1, updated_at = UTC_TIMESTAMP(3),
+          submitted_at = IF(status = 'in_progress', UTC_TIMESTAMP(3), submitted_at),
+          returned_at = COALESCE(returned_at, UTC_TIMESTAMP(3)), status = IF(status = 'redo_requested', status, 'returned') WHERE learner_user_id = ?`,
+      [userId],
+    );
     // The bytes are removed by the next clean-up run; from now on nobody can open them.
     await tx.execute('UPDATE stored_files SET deleted_at = UTC_TIMESTAMP(3), attached_at = NULL, updated_at = UTC_TIMESTAMP(3) WHERE owner_user_id = ? AND deleted_at IS NULL', [userId]);
     await tx.execute('DELETE FROM user_mfa_challenges WHERE user_id = ?', [userId]);

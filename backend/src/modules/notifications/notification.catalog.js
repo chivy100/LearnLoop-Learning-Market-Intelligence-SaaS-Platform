@@ -45,6 +45,11 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   EVIDENCE_WAITING: event([], { once: true }),
   EVIDENCE_REVIEWED: event(['outcome']),
   JOURNAL_SHARED: event(['journalId']),
+  // Assessments. The learner's name and score never travel in a notice.
+  ASSESSMENT_ASSIGNED: event(['title', 'assignmentId']),
+  ASSESSMENT_DUE_SOON: event(['title', 'assignmentId'], { once: true }),
+  ASSESSMENT_WAITING_REVIEW: event(['title', 'assignmentId'], { once: true }),
+  ASSESSMENT_RETURNED: event(['title', 'assignmentId', 'status']),
   // Changes to the role and skill catalogue, between Platform Admins.
   TAXONOMY_PROPOSAL_WAITING: event([], { once: true }),
   TAXONOMY_PROPOSAL_DECIDED: event(['status', 'term']),

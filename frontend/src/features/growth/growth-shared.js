@@ -35,7 +35,7 @@ export function savedWarnings(result) {
   return (result?.warnings ?? []).map((code) => texts[code]).filter(Boolean).join(' ');
 }
 
-export const VERIFICATION_LABELS = Object.freeze({ self_reported: t('Tự khai báo'), assessed: t('Đã tự đánh giá kỹ năng'), verified: t('Đã duyệt minh chứng') });
+export const VERIFICATION_LABELS = Object.freeze({ self_reported: t('Tự khai báo'), assessed: t('Đã đánh giá'), verified: t('Đã duyệt minh chứng') });
 
 export const EVIDENCE_TYPE_LABELS = Object.freeze({ github: 'GitHub', portfolio: 'Portfolio', public_demo: t('Bản demo công khai'), external_document: t('Tài liệu bên ngoài'), uploaded_file: t('Tệp tải lên (PDF hoặc ảnh)') });
 

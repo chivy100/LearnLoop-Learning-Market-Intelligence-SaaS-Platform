@@ -7,6 +7,14 @@ import { createFileRouter } from '../modules/files/file.routes.js';
 import { createClamAvScanner } from '../modules/files/file-scanner.js';
 import { createFileService } from '../modules/files/file.service.js';
 import { createLocalFileStorage } from '../modules/files/file-storage.js';
+import { createAssessmentLibraryService } from '../modules/assessment/library.service.js';
+import { createAssignmentRepository } from '../modules/assessment/assignment.repository.js';
+import { createAssignmentService } from '../modules/assessment/assignment.service.js';
+import { createAttemptRepository } from '../modules/assessment/attempt.repository.js';
+import { createAttemptService } from '../modules/assessment/attempt.service.js';
+import { createLibraryRepository } from '../modules/assessment/library.repository.js';
+import { createOrgAssessmentRouter, createPlatformAssessmentRouter } from '../modules/assessment/assessment.routes.js';
+import { createNotificationWriter } from '../modules/notifications/notification.writer.js';
 import { createMfaRouter } from '../modules/identity/mfa/mfa.routes.js';
 import { createMfaService } from '../modules/identity/mfa/mfa.service.js';
 import { createSecretBox } from '../modules/identity/mfa/totp.js';
@@ -184,7 +192,23 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
     now,
   });
   fileService.allow('evidence', mayReviewerOpenEvidenceFile);
-  const maintenance = createMaintenanceRunner({ logger, tasks: { files: () => fileService.purge() } });
+  const libraryRepository = createLibraryRepository();
+  const assignmentRepository = createAssignmentRepository();
+  const assessmentNotifications = createNotificationWriter();
+  const assessmentLibrary = createAssessmentLibraryService({ dbGateway, repository: libraryRepository, auditWriter });
+  const assignmentService = createAssignmentService({ dbGateway, repository: assignmentRepository, libraryRepository, auditWriter, notifications: assessmentNotifications, now });
+  const attemptService = createAttemptService({ dbGateway, repository: createAttemptRepository(), assignmentRepository, fileService, auditWriter, notifications: assessmentNotifications, now });
+  fileService.allow('answer_file', attemptService.mayOpenAnswerFile);
+  const orgAssessmentRouter = createOrgAssessmentRouter({ library: assessmentLibrary, assignments: assignmentService, attempts: attemptService, fileService, authenticateMiddleware, rateLimiters, now });
+  const platformAssessmentRouter = createPlatformAssessmentRouter({ library: assessmentLibrary, authenticateMiddleware, rateLimiters, now });
+  const maintenance = createMaintenanceRunner({
+    logger,
+    tasks: {
+      files: () => fileService.purge(),
+      expiredAttempts: () => attemptService.submitExpired(),
+      assignmentReminders: () => assignmentService.remindDueSoon(),
+    },
+  });
   const fileRouter = createFileRouter({ fileService, authenticateMiddleware, rateLimiters, now });
   const authService = createAuthService({
     config,
@@ -534,6 +558,8 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
       app.use('/api/v1/admin', exceptionalAccessRouter);
       app.use('/api/v1/users', accountOwnerRouter);
       app.use('/api/v1/platform-admin', platformAuditViewerRouter);
+      app.use('/api/v1/platform-admin', platformAssessmentRouter);
+      app.use('/api/v1/orgs', orgAssessmentRouter);
       app.use('/api/v1/orgs', orgAuditViewerRouter);
       app.use('/api/v1/community', communityRouter);
       app.use('/api/v1/orgs', orgFeedbackRouter);

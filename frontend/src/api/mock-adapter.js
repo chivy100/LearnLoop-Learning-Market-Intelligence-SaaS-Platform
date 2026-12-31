@@ -2573,9 +2573,6 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
       const totalQuestions = def.questions.length;
       const scorePct = Math.round((correctCount / totalQuestions) * 100);
       const passed = scorePct >= def.passingScorePct;
-      if (passed && skill.verificationStatus === 'self_reported') {
-        skill.verificationStatus = 'assessed';
-      }
       const attempt = {
         id: `att-${nextAttemptId++}`,
         userSkillId: skill.id,

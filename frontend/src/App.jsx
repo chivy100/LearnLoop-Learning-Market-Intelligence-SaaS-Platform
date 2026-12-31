@@ -53,6 +53,17 @@ const EvidenceReviewPage = lazy(ahead(() => import('./pages/EvidenceReviewPage.j
 const PublicProfilePage = lazy(ahead(() => import('./pages/PublicProfilePage.jsx')));
 const SharedJournalPage = lazy(ahead(() => import('./pages/SharedJournalPage.jsx')));
 const SharedJournalsInboxPage = lazy(ahead(() => import('./pages/SharedJournalsInboxPage.jsx')));
+const assessmentPages = () => import('./features/assessment/AssessmentsPage.jsx');
+const AssessmentsPage = lazy(ahead(assessmentPages));
+const AssessmentEditorPage = lazy(() => assessmentPages().then((module) => ({ default: module.AssessmentEditorPage })));
+const PlatformAssessmentsPage = lazy(() => assessmentPages().then((module) => ({ default: module.PlatformAssessmentsPage })));
+const PlatformAssessmentEditorPage = lazy(() => assessmentPages().then((module) => ({ default: module.PlatformAssessmentEditorPage })));
+const AssignmentPage = lazy(ahead(() => import('./features/assessment/AssignmentPage.jsx')));
+const ReviewPage = lazy(ahead(() => import('./features/assessment/ReviewPage.jsx')));
+const myAssessmentPages = () => import('./features/assessment/MyAssessmentsPage.jsx');
+const MyAssessmentsPage = lazy(ahead(myAssessmentPages));
+const MyAssignmentPage = lazy(() => myAssessmentPages().then((module) => ({ default: module.MyAssignmentPage })));
+const AttemptPage = lazy(ahead(() => import('./features/assessment/AttemptPage.jsx')));
 
 function RootRedirect() {
   const { status } = useAuth();
@@ -157,6 +168,15 @@ function RouteTree() {
             <Route path="/growth/pulses" element={<LearningPulsePage />} />
             <Route path="/growth/*" element={<PersonalGrowthPage />} />
             <Route path="/orgs/:orgId/reviews/evidence" element={<EvidenceReviewPage />} />
+            <Route path="/orgs/:orgId/assessments" element={<AssessmentsPage />} />
+            <Route path="/orgs/:orgId/assessments/library/:assessmentId" element={<AssessmentEditorPage />} />
+            <Route path="/orgs/:orgId/assessments/assignments/:assignmentId" element={<AssignmentPage />} />
+            <Route path="/orgs/:orgId/assessments/reviews/:attemptId" element={<ReviewPage />} />
+            <Route path="/orgs/:orgId/my-assessments" element={<MyAssessmentsPage />} />
+            <Route path="/orgs/:orgId/my-assessments/:assignmentId" element={<MyAssignmentPage />} />
+            <Route path="/orgs/:orgId/my-assessments/:assignmentId/attempts/:attemptId" element={<AttemptPage />} />
+            <Route path="/platform-admin/assessments" element={<PlatformAssessmentsPage />} />
+            <Route path="/platform-admin/assessments/library/:assessmentId" element={<PlatformAssessmentEditorPage />} />
             <Route path="/orgs/:orgId/support/pulses" element={<LearningPulsePage />} />
             <Route path="/orgs/:orgId/support/feedback" element={<FeedbackSubmitPage />} />
             <Route path="/orgs/:orgId/support/feedback/new" element={<FeedbackSubmitPage />} />

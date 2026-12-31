@@ -298,11 +298,12 @@ export function createGrowthRepository() {
       idempotencyKey,
       scorePct,
       passed,
+      answers,
     }) {
       const [result] = await tx.execute(
         `INSERT INTO skill_check_attempts
-            (owner_user_id, user_skill_id, skill_check_code, skill_check_version, idempotency_key, score_pct, passed, submitted_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
+            (owner_user_id, user_skill_id, skill_check_code, skill_check_version, idempotency_key, score_pct, passed, answers, submitted_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, UTC_TIMESTAMP(3))`,
         [
           ownerUserId,
           userSkillId,
@@ -311,27 +312,10 @@ export function createGrowthRepository() {
           idempotencyKey,
           scorePct,
           passed ? 1 : 0,
+          JSON.stringify(answers),
         ],
       );
       return result.insertId;
-    },
-
-    async markUserSkillAssessed(tx, userSkillId, ownerUserId) {
-      await tx.execute(
-        `UPDATE user_skills
-                  SET verification_status = 'assessed', last_assessed_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3)
-                WHERE id = ? AND owner_user_id = ?`,
-        [userSkillId, ownerUserId],
-      );
-    },
-
-    async touchUserSkillAssessedAt(tx, userSkillId, ownerUserId) {
-      await tx.execute(
-        `UPDATE user_skills
-                  SET last_assessed_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3)
-                WHERE id = ? AND owner_user_id = ?`,
-        [userSkillId, ownerUserId],
-      );
     },
 
     // --- Learner profiles ---
@@ -402,7 +386,7 @@ export function createGrowthRepository() {
       if (decoded) params.push(decoded[0], decoded[0], decoded[1]);
       params.push(limit + 1);
       const select = `SELECT us.id, us.canonical_skill_id, cs.code AS skill_code, cs.name AS skill_name, cs.status AS skill_status,
-                  us.proficiency_level, us.verification_status, us.last_assessed_at, us.last_verified_at,
+                  us.proficiency_level, us.verification_status, us.last_assessed_at, us.assessed_by, us.last_verified_at,
                   us.verified_level, org.name AS verified_organization_name, us.archived_at,
                   IF(us.archived_at IS NULL, 'no', 'yes') AS archive_state,
                   us.created_at, us.updated_at
@@ -492,7 +476,7 @@ export function createGrowthRepository() {
         `UPDATE user_skills us
             SET us.verification_status = CASE
                   WHEN us.verified_level = ? THEN 'verified'
-                  WHEN EXISTS (SELECT 1 FROM skill_check_attempts a WHERE a.user_skill_id = us.id AND a.passed = 1) THEN 'assessed'
+                  WHEN us.assessed_by IS NOT NULL THEN 'assessed'
                   ELSE 'self_reported' END,
                 us.proficiency_level = ?, us.updated_at = UTC_TIMESTAMP(3)
           WHERE us.id = ? AND us.owner_user_id = ?`,

@@ -123,7 +123,7 @@ export default function SkillChecksSection({
             </ul>
           )}
           <p role="note" className="mt-3 text-xs text-muted">
-            <strong>{t('Lưu ý:')}</strong> {localizeContent(attemptResult.disclaimer || SKILL_CHECK_DISCLAIMER)}
+            <strong>{t('Lưu ý:')}</strong> {localizeContent(attemptResult.disclaimer || SKILL_CHECK_DISCLAIMER)} {t('Bài tự luyện không đổi trạng thái xác minh của kỹ năng.')}
           </p>
         </Card>
       )}

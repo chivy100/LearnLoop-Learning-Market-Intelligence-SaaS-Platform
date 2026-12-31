@@ -2229,6 +2229,12 @@ select.sr-only { width: 1px !important; min-height: 1px !important; padding: 0 !
   position: sticky; top: calc(var(--ll-banner-h) + var(--ll-header-h)); z-index: 5;
   padding-block: 0.625rem; background: rgb(var(--ll-surface));
 }
+/* Taking an assigned assessment: answered count, saving state and the clock stay in view. */
+.ll-attempt-bar {
+  position: sticky; top: calc(var(--ll-banner-h) + var(--ll-header-h)); z-index: 5;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem; border: 1px solid rgb(var(--ll-border-hairline)); border-radius: 0.75rem; background: rgb(var(--ll-surface)); box-shadow: var(--ll-shadow);
+}
 .quiz-result { max-width: var(--ll-width-reading); }
 
 .ll-user-status { display: inline-block; border-radius: 9999px; padding: 0.125rem 0.625rem; font-size: var(--ll-text-xs); font-weight: 600; white-space: nowrap; background: rgb(var(--ll-subtle)); color: rgb(var(--ll-text-secondary)); }
