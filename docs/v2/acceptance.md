@@ -18,7 +18,8 @@ Trạng thái của từng nhóm chức năng mới và những gì còn phải 
 | Kết quả thành trạng thái kỹ năng | Đạt bài có người chấm thì kỹ năng ghi "đã đánh giá" | Có | Bấm thử | |
 | Hồ sơ | Chọn ai thấy từng phần, mặc định riêng tư | Có | Mở xem | |
 | Danh bạ và theo dõi | Tự bật có tên trong danh bạ; tìm theo tên, kỹ năng; theo dõi, xem bài mới, gỡ người theo dõi | Có | Bấm thử | |
-| Cộng đồng | Định dạng, ảnh, tệp, thẻ, bản nháp, lưu bài, báo cáo bài và thành viên | Có | Mở xem | Khiếu nại quyết định kiểm duyệt |
+| Cộng đồng | Định dạng, ảnh, tệp, thẻ, bản nháp, lưu bài, báo cáo bài và thành viên | Có | Mở xem | |
+| Khiếu nại kiểm duyệt | Tác giả khiếu nại một lần trong 14 ngày; người khác cùng cấp xem lại; báo kết quả | Có | Bấm thử | |
 | Lời mời vào tổ chức | Mời qua email hoặc liên kết, hết hạn, thu hồi, nhận hoặc từ chối | Có | Mở xem | |
 | Cài đặt và hạn mức tổ chức | Tên, logo, số chỗ, dung lượng | Có | Mở xem | Gói dịch vụ, thanh toán, xóa và xuất dữ liệu cả tổ chức |
 | Tùy chọn thông báo | Tắt loại thông báo không bắt buộc | Có | Mở xem | |

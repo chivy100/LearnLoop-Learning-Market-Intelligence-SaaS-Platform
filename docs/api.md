@@ -309,6 +309,18 @@ Mounted under `/api/v1/orgs`:
 | `GET` | `/api/v1/community/groups/:groupId/member-reports` | `group_owner`, `group_moderator` | Báo cáo về thành viên (`status`); không gồm báo cáo về chính người đang xem |
 | `POST` | `/api/v1/community/groups/:groupId/member-reports/:reportId/decision` | `group_owner`, `group_moderator` | `decision`: `resolved` hoặc `dismissed`, kèm `note`. Không tự quyết báo cáo mình gửi |
 
+#### Khiếu nại quyết định kiểm duyệt
+
+Tác giả khiếu nại một lần cho mỗi quyết định ẩn hoặc gỡ, trong 14 ngày. Người ra quyết định, tác giả và người gửi báo cáo không tự xem lại; người ra quyết định chỉ xem lại khi không còn ai khác cùng cấp. Quyết định của nhóm do nhóm xem lại, quyết định của nền tảng do nền tảng xem lại.
+
+| Method | Path | Auth / Role | Mô tả |
+|---|---|---|---|
+| `GET` | `/api/v1/community/my-moderated` | Bearer | Nội dung của mình đang bị ẩn hoặc gỡ, loại vi phạm và kết quả khiếu nại; không có tên người quyết định và ghi chú nội bộ |
+| `POST` | `/api/v1/community/appeals` | Tác giả | `targetType` (`post`, `comment`), `targetId`, `reason`. `409 APPEAL_ALREADY_SENT`, `409 APPEAL_TOO_LATE` |
+| `GET` | `/api/v1/community/groups/:groupId/appeals` | `group_owner`, `group_moderator` | Khiếu nại của nhóm (`status`, `q`); `blockedBecause` nói vì sao người gọi không được xem lại |
+| `POST` | `/api/v1/community/groups/:groupId/appeals/:appealId/decision` | `group_owner`, `group_moderator` | `decision` (`upheld`, `overturned`), `note` gửi cho tác giả. `overturned` hiện lại nội dung |
+| `GET`, `POST` | `/api/v1/admin/appeals`, `/api/v1/admin/appeals/:appealId/decision` | `platform_moderator` | Như trên, cho quyết định của nền tảng. Người thuộc tổ chức sở hữu nhóm nhận `403 RECUSAL_REQUIRED` |
+
 #### Danh bạ và theo dõi thành viên
 
 Tất cả cần đăng nhập, nằm dưới `/api/v1/community/people`. Chỉ thấy người đang chung nhóm học tập và đã tự bật `directoryVisibility` trong hồ sơ; mỗi dòng chỉ có những phần người đó để công khai.
@@ -695,6 +707,8 @@ Trả về `201`:
 | Method | Đường dẫn |
 |---|---|
 | POST | `/api/v1/admin/account-closure-requests/:id/decision` |
+| GET | `/api/v1/admin/appeals` |
+| POST | `/api/v1/admin/appeals/:appealId/decision` |
 | GET | `/api/v1/admin/governance` |
 | GET | `/api/v1/admin/market/data-sources` |
 | POST | `/api/v1/admin/market/data-sources` |
@@ -743,12 +757,15 @@ Trả về `201`:
 | POST | `/api/v1/auth/register` |
 | POST | `/api/v1/auth/verify-email` |
 | POST | `/api/v1/auth/verify-email/resend` |
+| POST | `/api/v1/community/appeals` |
 | GET | `/api/v1/community/bookmarks` |
 | GET | `/api/v1/community/charter` |
 | GET | `/api/v1/community/groups` |
 | POST | `/api/v1/community/groups` |
 | GET | `/api/v1/community/groups/:groupId` |
 | PATCH | `/api/v1/community/groups/:groupId` |
+| GET | `/api/v1/community/groups/:groupId/appeals` |
+| POST | `/api/v1/community/groups/:groupId/appeals/:appealId/decision` |
 | POST | `/api/v1/community/groups/:groupId/archive` |
 | GET | `/api/v1/community/groups/:groupId/blocked-members` |
 | DELETE | `/api/v1/community/groups/:groupId/comments/:commentId` |
@@ -786,6 +803,7 @@ Trả về `201`:
 | POST | `/api/v1/community/groups/:groupId/restore` |
 | GET | `/api/v1/community/groups/:groupId/tags` |
 | GET | `/api/v1/community/groups/mine` |
+| GET | `/api/v1/community/my-moderated` |
 | GET | `/api/v1/community/people` |
 | DELETE | `/api/v1/community/people/:userId/follow` |
 | PUT | `/api/v1/community/people/:userId/follow` |

@@ -15,6 +15,8 @@ export const communityRequests = Object.freeze({
   draft: z.strictObject({ postType: any, title: textField, body: textField, tags: any, attachments: any }),
   memberReport: z.strictObject({ reasonCategory: textField, details: textField }),
   memberReportDecision: z.strictObject({ decision: any, note: textField }),
+  appeal: z.strictObject({ targetType: any, targetId: id, reason: textField }),
+  appealDecision: z.strictObject({ decision: any, note: textField }),
   comment: acknowledged({ body: textField, parentCommentId: id }),
   reaction: acknowledged({ reactionType: any }),
   report: z.strictObject({ groupId: textField, postId: id, commentId: id, reasonCategory: textField, details: textField }),
@@ -156,6 +158,19 @@ export function parseMemberReport(input) {
 export function parseMemberReportDecision(input) {
   object(input, ['decision', 'note']);
   if (!['resolved', 'dismissed'].includes(input.decision)) throw invalid('decision', 'Choose resolved or dismissed');
+  return Object.freeze({ decision: input.decision, note: text(input.note, 'note', { max: 500 }) });
+}
+
+export function parseAppeal(input) {
+  object(input, ['targetType', 'targetId', 'reason']);
+  if (!['post', 'comment'].includes(input.targetType)) throw invalid('targetType', 'Choose a post or a comment');
+  if (!/^[1-9]\d{0,19}$/u.test(String(input.targetId))) throw invalid('targetId', 'The content is invalid');
+  return Object.freeze({ targetType: input.targetType, targetId: String(input.targetId), reason: text(input.reason, 'reason', { max: 500 }) });
+}
+
+export function parseAppealDecision(input) {
+  object(input, ['decision', 'note']);
+  if (!['upheld', 'overturned'].includes(input.decision)) throw invalid('decision', 'Choose upheld or overturned');
   return Object.freeze({ decision: input.decision, note: text(input.note, 'note', { max: 500 }) });
 }
 

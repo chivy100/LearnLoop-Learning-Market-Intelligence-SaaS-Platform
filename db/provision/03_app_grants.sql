@@ -43,6 +43,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.community_post_files TO 'l
 GRANT SELECT, INSERT, DELETE ON learnloop_dev.community_post_tags TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.community_posts TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.consent_records TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.content_appeals TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.content_reactions TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.content_reports TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.credentials TO 'learnloop_app'@'localhost';

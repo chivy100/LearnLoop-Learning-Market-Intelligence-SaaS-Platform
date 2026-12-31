@@ -73,6 +73,8 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   GROUP_COMMENT_RECEIVED: event(['groupId', 'groupName', 'target', 'postId'], { once: true }),
   GROUP_REPORT_WAITING: event(['groupId', 'groupName'], { once: true }),
   PLATFORM_REPORT_WAITING: event([], { once: true }),
+  APPEAL_WAITING: event(['groupId', 'groupName'], { once: true }),
+  APPEAL_DECIDED: event(['groupId', 'groupName', 'target', 'status']),
   REPORT_HANDLED: event(['groupName', 'result']),
   CONTENT_MODERATED: event(['groupId', 'groupName', 'target', 'action', 'reasonCategory', 'excerpt']),
   // Platform roles.

@@ -263,6 +263,7 @@ export default function CommunityPage() {
               <span className="flex flex-wrap gap-2">
                 <Link className="button button-secondary" to="/community/people"><UsersRound size={15} aria-hidden="true" /><span>{t('Danh bạ thành viên')}</span></Link>
                 <Link className="button button-secondary" to="/community/saved"><Bookmark size={15} aria-hidden="true" /><span>{t('Bài đã lưu')}</span></Link>
+                <Link className="button button-secondary" to="/community/appeals"><ShieldCheck size={15} aria-hidden="true" /><span>{t('Nội dung bị ẩn')}</span></Link>
               </span>
             )}
             {!groupId && status === 'authenticated' && (

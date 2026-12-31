@@ -68,6 +68,10 @@ export function createCommunityRouter({ communityService, authenticateMiddleware
   router.put('/groups/:groupId/items/:type/:id/reaction', requiredAuth, limitWrite, json, validate({ body: communityRequests.reaction }), controller.react);
   router.delete('/groups/:groupId/items/:type/:id/reaction', requiredAuth, limitWrite, controller.removeReaction);
   router.post('/reports', requiredAuth, limitReport, json, validate({ body: communityRequests.report }), controller.reportContent);
+  router.get('/my-moderated', requiredAuth, controller.listMyModerated);
+  router.post('/appeals', requiredAuth, limitReport, json, validate({ body: communityRequests.appeal }), controller.fileAppeal);
+  router.get('/groups/:groupId/appeals', requiredAuth, controller.listAppeals);
+  router.post('/groups/:groupId/appeals/:appealId/decision', requiredAuth, limitWrite, json, validate({ body: communityRequests.appealDecision }), controller.decideAppeal);
   router.get('/groups/:groupId/moderation-queue', requiredAuth, controller.groupModerationQueue);
   router.post('/groups/:groupId/reports/:reportId/claim', requiredAuth, limitWrite, json, validate({ body: communityRequests.claim }), controller.claimReport);
   router.post('/groups/:groupId/reports/:reportId/action', requiredAuth, limitWrite, json, validate({ body: communityRequests.moderation }), controller.moderateReport);
@@ -83,6 +87,8 @@ export function createPlatformModerationRouter({ communityService, authenticateM
   const json = createContentTypeGuard({ allowedTypes: ['application/json'] });
   const moderators = requireRole('platform_moderator');
   router.get('/moderation-queue', authenticateMiddleware, moderators, controller.platformModerationQueue);
+  router.get('/appeals', authenticateMiddleware, moderators, controller.listAppeals);
+  router.post('/appeals/:appealId/decision', authenticateMiddleware, moderators, rateLimiters.communityWriteUser, json, validate({ body: communityRequests.appealDecision }), controller.decideAppeal);
   router.post('/reports/:reportId/claim', authenticateMiddleware, moderators, rateLimiters.communityWriteUser, json, validate({ body: communityRequests.claim }), controller.claimReport);
   router.post('/reports/:reportId/action', authenticateMiddleware, moderators, rateLimiters.communityWriteUser, json, validate({ body: communityRequests.moderation }), controller.moderateReport);
   return router;

@@ -488,6 +488,17 @@
       "reason": "Member directory by consent and following between members of a shared study group"
     },
     {
+      "id": "037_moderation_appeals",
+      "kind": "migration",
+      "file": "037_moderation_appeals.sql",
+      "status": "ACTIVE",
+      "sha256": "173f365b48b30cfb858011b1c5e92dd1ba48c108787b996dcb5d52f8920260df",
+      "dependsOn": [
+        "036_member_directory"
+      ],
+      "reason": "An author may appeal a hide or remove decision once"
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

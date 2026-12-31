@@ -25,15 +25,20 @@ import {
   parseDraft,
   parseMemberReport,
   parseMemberReportDecision,
+  parseAppeal,
+  parseAppealDecision,
   POST_LIMITS,
 } from './community.schemas.js';
 import { createCommunityContentRepository } from './community-content.repository.js';
+import { createAppealsRepository } from './appeals.repository.js';
 
 const PUBLIC_GROUP_LIST = Object.freeze({ search: ['name', 'topic', 'description'], sorts: { createdAt: 'createdAt', name: 'name', members: 'memberCount' }, filters: { topic: 'topic' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'publicId', ownsPaging: false });
 const MY_GROUP_LIST = Object.freeze({ search: ['name', 'topic', 'description'], sorts: { createdAt: 'createdAt', name: 'name', members: 'memberCount' }, filters: { topic: 'topic', visibility: 'visibility', managed: 'managed' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'publicId', ownsPaging: false });
 const GROUP_MEMBER_LIST = Object.freeze({ search: ['displayName'], sorts: { name: 'displayName', role: 'roleCode' }, filters: { role: 'roleCode' }, defaultSort: 'name', defaultOrder: 'asc', tiebreak: 'publicId', ownsPaging: false });
 const THREAD_LIST = Object.freeze({ search: ['title', 'body', 'authorDisplayName'], sorts: { createdAt: 'createdAt', title: 'title', reactions: 'reactionTotal', comments: 'commentTotal' }, filters: { postType: 'postType', postId: 'id' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'id', ownsPaging: false });
 const BOOKMARK_LIST = Object.freeze({ search: ['title', 'excerpt', 'groupName'], sorts: { savedAt: 'savedAt', createdAt: 'createdAt' }, filters: {}, defaultSort: 'savedAt', defaultOrder: 'desc', tiebreak: 'postId' });
+const MODERATED_LIST = Object.freeze({ search: ['excerpt', 'groupName'], sorts: { decidedAt: 'decidedAt' }, filters: {}, defaultSort: 'decidedAt', defaultOrder: 'desc', tiebreak: 'contentKey' });
+const APPEAL_LIST = Object.freeze({ search: ['contentTitle', 'contentBody', 'authorDisplayName'], sorts: { createdAt: 'createdAt' }, filters: { status: 'status' }, defaultSort: 'createdAt', defaultOrder: 'asc', tiebreak: 'appealId' });
 const MEMBER_REPORT_LIST = Object.freeze({ search: ['memberName'], sorts: { createdAt: 'createdAt' }, filters: { status: 'status' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'reportId' });
 /** What an account younger than a day may write in a day. */
 export const NEW_ACCOUNT_DAILY = Object.freeze({ post: 10, comment: 30 });
@@ -197,7 +202,7 @@ async function lockPlatformGroupContext(repository, tx, context, userId) {
   };
 }
 
-export function createCommunityService({ dbGateway, coordinator, auditWriter, repository = createCommunityRepository(), notifier = createNotificationWriter(), content = createCommunityContentRepository(), fileService = null }) {
+export function createCommunityService({ dbGateway, coordinator, auditWriter, repository = createCommunityRepository(), notifier = createNotificationWriter(), content = createCommunityContentRepository(), appeals = createAppealsRepository(), fileService = null }) {
   if (!dbGateway || typeof dbGateway.withTransaction !== 'function') throw new Error('Community requires DbGateway');
   if (!coordinator || typeof coordinator.runAuthorizedTransaction !== 'function') throw new Error('Community requires the shared trust-governance transaction coordinator');
   if (!auditWriter || typeof auditWriter.record !== 'function') throw new Error('Community requires the shared audit writer');
@@ -283,6 +288,26 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
     if (String(own.author_user_id) !== String(authContext.userId)) throw fail(403, 'FORBIDDEN', 'Only the author can change this content');
     if (await repository.hasOpenReport(tx, { targetType, targetId: own.id })) throw fail(409, 'CONTENT_UNDER_REVIEW', 'This content was reported and cannot be changed until a moderator has decided');
     return own;
+  }
+
+  /** Whoever took the content down decides again only when nobody else can. */
+  async function appealBlock(tx, { appeal, groupId, platform, userId }) {
+    const is = (id) => id != null && String(id) === String(userId);
+    if (is(appeal.authorId)) return 'own_content';
+    if (is(appeal.reporterId)) return 'own_report';
+    if (platform && await repository.findActiveGroupOrgAffiliation(tx, groupId, userId)) return 'affiliation';
+    if (is(appeal.moderatorId) && (await appeals.otherDeciders(tx, { ...appeal, groupId, platform })).length > 0) return 'own_decision';
+    return null;
+  }
+
+  async function appealPage(tx, { query, viewerUserId, groupId = null }) {
+    const { rows, pagination } = await appeals.listForModerators(tx, { groupId, viewerUserId, list: parseListQuery({ limit: '20', ...query }, APPEAL_LIST) });
+    const items = [];
+    for (const { moderatorId, authorId, reporterId, groupId: rowGroupId, decidedByMe, ...row } of rows) {
+      const appeal = { moderatorId, authorId, reporterId };
+      items.push({ ...row, appealId: String(row.appealId), selfReview: Boolean(Number(decidedByMe)), blockedBecause: row.status === 'pending' ? await appealBlock(tx, { appeal, groupId: rowGroupId, platform: groupId === null, userId: viewerUserId }) : null });
+    }
+    return { items, pagination };
   }
 
   /** A page of reports for one of the moderation views, with the reader's own reports marked. */
@@ -1064,6 +1089,7 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
               visibilityStatus = 'visible';
             }
             await repository.updateContentVisibility(tx, targetType, targetId, visibilityStatus);
+            if (visibilityStatus === 'visible') await appeals.closePending(tx, { targetType, targetId, userId: authContext.userId });
           }
           const reportStatus = input.action === 'escalate' ? 'escalated' : input.action === 'dismiss' ? 'dismissed' : 'resolved';
           // An escalated report has no owner until a platform moderator takes it; a handled one keeps who handled it.
@@ -1089,6 +1115,77 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
             await tell(tx, group, authContext.userId, { event: 'REPORT_HANDLED', to: report.reporter_user_id, params: { result: REPORT_RESULTS[input.action] } });
           }
           return { statusCode: 200, data: { reportId, status: reportStatus, action: input.action, ...(visibilityStatus ? { visibilityStatus } : {}) }, ...(affiliated ? { auditOverrides: { metadata: { affiliatedModerator: true, postReviewRequired: true } } } : {}) };
+        },
+      });
+    },
+
+    /** What the author wrote that moderators hid or removed, so that they can ask for another look. */
+    async listMyModerated({ authContext, query = undefined }) {
+      if (!authContext?.userId) throw unauthorized();
+      const list = parseListQuery({ limit: '20', ...query }, MODERATED_LIST);
+      return dbGateway.withTransaction(async (tx) => {
+        const { rows, pagination } = await appeals.listMine(tx, { userId: authContext.userId, list });
+        return { data: rows.map((row) => ({ ...row, targetId: String(row.targetId), canAppeal: Boolean(Number(row.canAppeal)) })), pagination };
+      });
+    },
+
+    async fileAppeal({ authContext, payload, requestId }) {
+      if (!authContext?.userId) throw unauthorized();
+      const input = parseAppeal(payload);
+      return dbGateway.withTransaction(async (tx) => {
+        const found = await appeals.findTakenDown(tx, { ...input, userId: authContext.userId });
+        if (!found || found.groupStatus !== 'active') throw notFound();
+        if (Number(found.alreadyAsked)) throw fail(409, 'APPEAL_ALREADY_SENT', 'This decision was already appealed');
+        if (!Number(found.inTime)) throw fail(409, 'APPEAL_TOO_LATE', 'The time to appeal this decision has passed');
+        const appealId = await appeals.insert(tx, { actionId: found.actionId, groupId: found.groupId, userId: authContext.userId, reason: input.reason });
+        const platform = Boolean(Number(found.platform));
+        const others = await appeals.otherDeciders(tx, { groupId: found.groupId, platform, moderatorId: found.moderatorId, authorId: authContext.userId });
+        await tell(tx, { name: found.groupName, organization_id: found.organizationId }, authContext.userId, { event: 'APPEAL_WAITING', to: others.length ? others : [found.moderatorId], subjectRef: `${platform ? 'platform' : found.groupPublicId}:appeals`, params: { groupId: platform ? null : found.groupPublicId } });
+        await auditWriter.record({ tx, requestId, actorUserId: authContext.userId, organizationId: found.organizationId ?? null, actionCode: 'COMMUNITY_APPEAL_FILED', targetType: 'content_appeal', targetRef: String(appealId) });
+        return { statusCode: 201, data: { appealId: String(appealId), status: 'pending' } };
+      });
+    },
+
+    async listAppeals({ authContext, groupPublicId = null, platform = false, query = undefined }) {
+      return transact({ authContext, groupPublicId, readOnly: true, requiredPlatformRoles: platform ? ['platform_moderator'] : null, action: async ({ tx, liveContext }) => {
+        if (!platform) { requireActiveGroup(liveContext); requireModerator(liveContext); }
+        const { items, pagination } = await appealPage(tx, { query, viewerUserId: authContext.userId, groupId: platform ? null : liveContext.community.group.id });
+        return { data: items, pagination };
+      } });
+    },
+
+    async decideAppeal({ authContext, appealId, groupPublicId = null, platform = false, payload, requestId }) {
+      const input = parseAppealDecision(payload);
+      if (!/^[1-9]\d{0,19}$/u.test(String(appealId))) throw notFound();
+      let groupRef = groupPublicId;
+      if (platform) {
+        await transact({ authContext, requiredPlatformRoles: ['platform_moderator'], action: async () => null });
+        groupRef = await dbGateway.withConnection((tx) => appeals.findGroupPublicId(tx, appealId));
+        if (!groupRef) throw notFound();
+      }
+      return transact({ authContext, groupPublicId: groupRef, platformGroupScope: platform, requiredPlatformRoles: platform ? ['platform_moderator'] : null,
+        auditEvent: { requestId, actionCode: `COMMUNITY_APPEAL_${input.decision.toUpperCase()}`, targetType: 'content_appeal', targetRef: String(appealId), outcome: 'success' },
+        action: async ({ tx, liveContext }) => {
+          const group = requireActiveGroup(liveContext);
+          if (!platform) requireModerator(liveContext);
+          const appeal = await appeals.findForUpdate(tx, { appealId, groupId: group.id, platform });
+          if (!appeal) throw notFound();
+          if (appeal.status !== 'pending') throw fail(409, 'STATE_CONFLICT', 'This appeal was already decided');
+          const blocked = await appealBlock(tx, { appeal, groupId: group.id, platform, userId: authContext.userId });
+          if (blocked === 'own_report') throw ownReport();
+          if (blocked === 'affiliation') throw fail(403, 'RECUSAL_REQUIRED', 'A moderator who does not belong to this organization has to decide this appeal');
+          if (blocked) throw fail(403, 'APPEAL_NEEDS_ANOTHER_MODERATOR', 'Another moderator has to decide this appeal');
+          const targetType = appeal.postId ? 'post' : 'comment';
+          const targetId = appeal.postId ?? appeal.commentId;
+          if (input.decision === 'overturned') {
+            const target = await repository.findModerationTargetForUpdate(tx, targetType, targetId, group.id);
+            if (!target || !['hidden_by_mod', 'removed_by_mod'].includes(target.visibility_status)) throw fail(409, 'STATE_CONFLICT', 'This content is no longer hidden or removed');
+            await repository.updateContentVisibility(tx, targetType, targetId, 'visible');
+            await repository.insertModerationAction(tx, { reportId: appeal.reportId, groupId: group.id, targetType, targetId, moderatorUserId: authContext.userId, scope: platform ? 'platform_moderator' : 'group_moderator', actionType: 'restore_content', reasonText: input.note });
+          }
+          await appeals.decide(tx, { appealId, status: input.decision, userId: authContext.userId, note: input.note });
+          await tell(tx, group, authContext.userId, { event: 'APPEAL_DECIDED', to: appeal.authorId, params: { groupId: group.public_id, target: targetType, status: input.decision } });
+          return { statusCode: 200, data: { appealId: String(appealId), status: input.decision } };
         },
       });
     },

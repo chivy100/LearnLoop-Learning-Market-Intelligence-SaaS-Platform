@@ -131,6 +131,22 @@ export function createCommunityController({ communityService, now = () => new Da
       return deliver(res, await communityService.setBookmark({ authContext: req.auth, groupPublicId: req.params.groupId, postId: req.params.postId, saved: false }), req.requestId, now);
     },
 
+    async listMyModerated(req, res) {
+      return deliver(res, await communityService.listMyModerated({ authContext: req.auth, query: req.query }), req.requestId, now);
+    },
+
+    async fileAppeal(req, res) {
+      return deliver(res, await communityService.fileAppeal({ authContext: req.auth, payload: req.body, requestId: req.requestId }), req.requestId, now);
+    },
+
+    async listAppeals(req, res) {
+      return deliver(res, await communityService.listAppeals({ authContext: req.auth, groupPublicId: req.params.groupId, query: req.query }), req.requestId, now);
+    },
+
+    async decideAppeal(req, res) {
+      return deliver(res, await communityService.decideAppeal({ authContext: req.auth, groupPublicId: req.params.groupId, appealId: req.params.appealId, payload: req.body, requestId: req.requestId }), req.requestId, now);
+    },
+
     async listBookmarks(req, res) {
       const result = await communityService.listBookmarks({ authContext: req.auth, query: req.query });
       return sendSuccess(res, { data: result.items, pagination: result.pagination, requestId: req.requestId, now });
@@ -193,6 +209,14 @@ export function createCommunityController({ communityService, now = () => new Da
 
 export function createPlatformModerationController({ communityService, now = () => new Date() } = {}) {
   return Object.freeze({
+    async listAppeals(req, res) {
+      return deliver(res, await communityService.listAppeals({ authContext: req.auth, platform: true, query: req.query }), req.requestId, now);
+    },
+
+    async decideAppeal(req, res) {
+      return deliver(res, await communityService.decideAppeal({ authContext: req.auth, platform: true, appealId: req.params.appealId, payload: req.body, requestId: req.requestId }), req.requestId, now);
+    },
+
     async platformModerationQueue(req, res) {
       return deliver(res, await communityService.platformModerationQueue({ ...listQuery(req), authContext: req.auth, limit: req.query.limit, offset: req.query.offset }), req.requestId, now);
     },

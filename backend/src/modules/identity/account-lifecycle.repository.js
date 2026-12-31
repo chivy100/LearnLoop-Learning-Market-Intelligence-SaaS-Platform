@@ -163,6 +163,7 @@ export function createAccountLifecycleRepository() {
     await tx.execute('DELETE FROM community_post_bookmarks WHERE user_id = ?', [userId]);
     // The fact of a report stays for the group; the words the person wrote go.
     await tx.execute('UPDATE group_member_reports SET reason_detail = NULL, updated_at = UTC_TIMESTAMP(3) WHERE reporter_user_id = ?', [userId]);
+    await tx.execute("UPDATE content_appeals SET reason_text = NULL, status = IF(status = 'pending', 'withdrawn', status) WHERE appellant_user_id = ?", [userId]);
     // Invitations keep an address, so they go while the account still carries it.
     await tx.execute(
       `UPDATE org_invitations i JOIN users u ON u.email_normalized = i.email_normalized
