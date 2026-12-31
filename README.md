@@ -4,6 +4,8 @@
 >
 > **VỮNG BƯỚC HÀNH TRÌNH**
 
+> **Phiên bản 2 đang phát triển.** Repo này kế thừa toàn bộ mã và lịch sử của [LearnLoop V1](https://github.com/chivy100/LearnLoop), bản đã hoàn chỉnh và được giữ riêng. Các chức năng mô tả bên dưới là những gì đang chạy được; chức năng mới của V2 chỉ được thêm vào đây khi đã hoàn thành.
+
 LearnLoop là nền tảng hỗ trợ người học công nghệ thông tin tìm hiểu nhu cầu tuyển dụng, xây dựng hồ sơ kỹ năng có minh chứng, lập kế hoạch học tập và trao đổi trong cộng đồng. Nền tảng cũng hỗ trợ giảng viên, cố vấn, đơn vị đào tạo và nhà tuyển dụng phối hợp trong phạm vi quyền hạn phù hợp.
 
 LearnLoop có không gian cá nhân và không gian riêng cho từng tổ chức. Người dùng có thể chuyển đổi giữa các không gian mà không làm lẫn dữ liệu của cá nhân và tổ chức.
@@ -110,7 +112,7 @@ Không sao chép thư mục `node_modules` từ máy khác. Hãy cài các thư 
 Mở cửa sổ dòng lệnh và chạy:
 
 ```bash
-git clone https://github.com/chivy100/LearnLoop.git
+git clone https://github.com/chivy100/LearnLoop-Learning-Market-Intelligence-SaaS-Platform.git LearnLoop
 cd LearnLoop
 ```
 
@@ -173,6 +175,8 @@ Lệnh này khởi chạy đồng thời hai phần:
 - Giao diện web: `http://127.0.0.1:5173`
 
 Giao diện web sẽ tự kết nối đến phần xử lý phía máy chủ thông qua cấu hình có sẵn.
+
+Muốn chạy cùng lúc với một bản LearnLoop khác trên máy, hãy đổi năm dòng trong `.env` sang cổng còn trống, ví dụ `3400` cho máy chủ và `5400` cho giao diện: `PORT`, `LEARNLOOP_API_PROXY_TARGET`, `LEARNLOOP_WEB_PORT`, `CORS_ALLOWED_ORIGINS`, `PUBLIC_APP_URL`. Nên mở mỗi bản ở một cửa sổ trình duyệt riêng (một cửa sổ ẩn danh), vì trình duyệt dùng chung cookie đăng nhập cho mọi cổng của `127.0.0.1`.
 
 **Lưu ý:** Lệnh `npm run dev` chỉ khởi chạy ứng dụng. Lệnh này không tạo cơ sở dữ liệu, không tạo các bảng và không nạp dữ liệu mẫu. Bạn phải hoàn thành Bước 3 hoặc chuẩn bị cơ sở dữ liệu theo Mục 5 trước.
 

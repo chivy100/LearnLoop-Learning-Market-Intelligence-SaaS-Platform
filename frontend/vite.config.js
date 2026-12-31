@@ -27,6 +27,7 @@ export default defineConfig(({ command, mode }) => {
   const repoRoot = fileURLToPath(new URL('..', import.meta.url));
   const env = loadEnv(mode, repoRoot, 'LEARNLOOP_');
   const proxyTarget = process.env.LEARNLOOP_API_PROXY_TARGET || env.LEARNLOOP_API_PROXY_TARGET || 'http://127.0.0.1:3000';
+  const webPort = Number(process.env.LEARNLOOP_WEB_PORT || env.LEARNLOOP_WEB_PORT || 5173);
   return {
     root: rootDir,
     envDir: repoRoot,
@@ -45,6 +46,7 @@ export default defineConfig(({ command, mode }) => {
     },
     server: {
       host: '127.0.0.1',
+      port: webPort,
       strictPort: true,
       fs: {
         strict: true,
