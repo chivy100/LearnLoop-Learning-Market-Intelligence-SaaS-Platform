@@ -10,6 +10,7 @@ function mapEvidence(row) {
     evidenceType: row.evidence_type,
     description: row.description,
     evidenceUrl: row.evidence_url,
+    file: row.evidence_file ?? null,
     completedOn: row.completed_on,
     visibility: row.visibility,
     reviewStatus: row.review_status,
@@ -21,6 +22,7 @@ function mapEvidence(row) {
 
 export function createEvidenceService({
   dbGateway,
+  fileService = null,
   repository = createGrowthRepository(),
 } = {}) {
   if (!dbGateway || typeof dbGateway.withTransaction !== 'function') {
@@ -43,13 +45,15 @@ export function createEvidenceService({
         throw new AppError({ statusCode: 409, code: 'CONFLICT', message: 'Restore this archived skill before changing it' });
       }
 
+      const file = dto.fileId ? await fileService.attach(tx, { fileId: dto.fileId, ownerUserId: authContext.userId, purpose: 'evidence' }) : null;
       const insertId = await repository.insertEvidence(tx, {
         ownerUserId: authContext.userId,
         userSkillId,
         title: dto.title,
         evidenceType: dto.evidenceType,
         description: dto.description ?? null,
-        evidenceUrl: dto.evidenceUrl,
+        evidenceUrl: dto.evidenceUrl ?? null,
+        storedFileId: file?.id ?? null,
         completedOn: dto.completedOn ?? null,
         visibility: dto.shareScope,
       });
@@ -57,7 +61,7 @@ export function createEvidenceService({
       if (!row) {
         throw new AppError({ statusCode: 500, code: 'INTERNAL_ERROR', message: 'Evidence could not be loaded after creation' });
       }
-      const duplicate = await repository.hasOtherEvidenceWithUrl(tx, { ownerUserId: authContext.userId, evidenceUrl: dto.evidenceUrl, evidenceId: insertId });
+      const duplicate = !file && await repository.hasOtherEvidenceWithUrl(tx, { ownerUserId: authContext.userId, evidenceUrl: dto.evidenceUrl, evidenceId: insertId });
       return { ...mapEvidence(row), warnings: duplicate ? ['DUPLICATE_EVIDENCE_LINK'] : [] };
     });
   }

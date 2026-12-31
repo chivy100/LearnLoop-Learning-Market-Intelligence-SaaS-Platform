@@ -624,6 +624,26 @@ export function createAuthRateLimiters({
     },
   });
 
+  // Things a signed-in person does that cost storage, reach other people or guess a code. One bucket per kind.
+  const perUser = (name, limit, message) => createWindowLimiter({
+    windowMs: limitsOverride[`${name}WindowMs`] ?? FIFTEEN_MINUTES_MS,
+    limit: limitsOverride[`${name}Limit`] ?? limit,
+    message,
+    keyGenerator: (req) => {
+      if (!/^[1-9]\d{0,19}$/u.test(String(req.auth?.userId ?? ''))) throw new AppError({ statusCode: 401, code: 'UNAUTHORIZED', message: 'Authentication required before user rate limiting' });
+      return `${name}:user:${req.auth.userId}`;
+    },
+    storesToTrack: trackedStores,
+    maxEntries,
+    now,
+  });
+  const fileUploadUser = perUser('fileUpload', 40);
+  const fileReadUser = perUser('fileRead', 1500);
+  const mfaUser = perUser('mfa', 12);
+  const communityWriteUser = perUser('communityWrite', 120);
+  const communityPublishUser = perUser('communityPublish', 40);
+  const communityReportUser = perUser('communityReport', 20);
+
   async function shutdown() {
     for (const store of trackedStores) {
       if (typeof store.shutdown === 'function') {
@@ -660,6 +680,12 @@ export function createAuthRateLimiters({
     accountClosureActorLimiter: accountClosure.actor,
     passwordChangeIpLimiter: passwordChange.ip,
     passwordChangeActorLimiter: passwordChange.actor,
+    fileUploadUser,
+    fileReadUser,
+    mfaUser,
+    communityWriteUser,
+    communityPublishUser,
+    communityReportUser,
     trackedStores: Object.freeze([...trackedStores]),
     shutdown,
   });

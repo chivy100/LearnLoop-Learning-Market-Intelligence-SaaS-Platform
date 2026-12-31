@@ -46,6 +46,9 @@ export const removePlatformOrgAdmin = (organizationPublicId, input) =>
 export const updatePlatformModeratorRole = (userPublicId, input) =>
   patchPlatformModeratorRole(apiClient, userPublicId, input);
 
+export const resetPlatformUserMfa = (userPublicId, input) =>
+  apiClient.post(`/admin/users/${encodeURIComponent(userPublicId)}/mfa-reset`, input).then((response) => response.data.data);
+
 export const listClosureSuccessors = (userPublicId, options) => getClosureSuccessors(apiClient, userPublicId, options);
 
 export const previewAccountClosure = (userPublicId, options) => getAccountClosurePreview(apiClient, userPublicId, options);

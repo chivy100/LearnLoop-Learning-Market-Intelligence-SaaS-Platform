@@ -14,6 +14,12 @@ export function createIdentityController({
 } = {}) {
   const cookieSecure = Boolean(config.COOKIE_SECURE);
 
+  /** No cookie is set while a code is still missing. */
+  function finishSignIn(req, res, { responseBody, refreshCookie }) {
+    if (refreshCookie) setRefreshCookie(res, { ...refreshCookie, secure: cookieSecure });
+    return sendSuccess(res, { statusCode: 200, data: responseBody, requestId: req.requestId, now });
+  }
+
   return Object.freeze({
     async register(req, res) {
       const data = await authService.register({
@@ -55,23 +61,21 @@ export function createIdentityController({
     },
 
     async login(req, res) {
-      const { responseBody, refreshCookie } = await authService.login({
+      return finishSignIn(req, res, await authService.login({
         payload: req.body,
         userAgent: req.headers?.['user-agent'],
         ip: req.ip || req.socket?.remoteAddress,
         requestId: req.requestId,
-      });
-      setRefreshCookie(res, {
-        rawRefreshToken: refreshCookie.rawRefreshToken,
-        secure: cookieSecure,
-        maxAgeMs: refreshCookie.maxAgeMs,
-      });
-      return sendSuccess(res, {
-        statusCode: 200,
-        data: responseBody,
+      }));
+    },
+
+    async loginMfa(req, res) {
+      return finishSignIn(req, res, await authService.completeMfaLogin({
+        payload: req.body,
+        userAgent: req.headers?.['user-agent'],
+        ip: req.ip || req.socket?.remoteAddress,
         requestId: req.requestId,
-        now,
-      });
+      }));
     },
 
     async refresh(req, res) {

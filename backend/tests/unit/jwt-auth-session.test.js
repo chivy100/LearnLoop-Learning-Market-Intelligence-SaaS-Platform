@@ -410,13 +410,13 @@ function createStatefulAuthMockDb({
       return [u ? [{ ...u, token_version: String(u.token_version) }] : []];
     }
 
-    if (sql.startsWith('SELECT id, public_id, email_normalized, display_name, status, CAST(token_version AS CHAR) AS token_version FROM users WHERE public_id = ?')) {
+    if (sql.startsWith('SELECT id, public_id, email_normalized, display_name, status, CAST(token_version AS CHAR) AS token_version, EXISTS (SELECT 1 FROM user_mfa_factors')) {
       const [publicId] = params;
       const u = state.users.find((x) => x.public_id === publicId);
       return [u ? [{ ...u, token_version: String(u.token_version) }] : []];
     }
 
-    if (sql.startsWith('SELECT id, public_id, status, CAST(token_version AS CHAR) AS token_version FROM users WHERE public_id = ?')) {
+    if (sql.startsWith('SELECT id, public_id, status, CAST(token_version AS CHAR) AS token_version, EXISTS (SELECT 1 FROM user_mfa_factors')) {
       const [publicId] = params;
       const u = state.users.find((x) => x.public_id === publicId);
       return [u ? [{
@@ -1005,7 +1005,7 @@ test('[PURE UNIT] env.js enforces 32-byte Base64URL JWT keys, paired previous ke
   const prodConfig = parseEnv(
     buildValidConfigEnv({
       NODE_ENV: 'production',
-      APP_ENV: 'production',
+      APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
       CORS_ALLOWED_ORIGINS: 'https://learnloop.example.com',
       MAIL_TRANSPORT_MODE: 'smtp',
       SMTP_HOST: 'smtp.example.com', MAIL_FROM_ADDRESS: 'no-reply@example.com', PUBLIC_APP_URL: 'https://app.example.com',
@@ -1019,7 +1019,7 @@ test('[PURE UNIT] env.js enforces 32-byte Base64URL JWT keys, paired previous ke
       parseEnv(
         buildValidConfigEnv({
           NODE_ENV: 'production',
-          APP_ENV: 'staging',
+          APP_ENV: 'staging', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
           CORS_ALLOWED_ORIGINS: 'https://staging.example.com',
           COOKIE_SECURE: 'false',
         }),
@@ -2105,7 +2105,7 @@ test('[IN-MEMORY MOCK] Staging Secure cookie flag (parseEnv smtp config only; sp
   const ctx = await startTestHttpServer({
     configOverrides: {
       NODE_ENV: 'production',
-      APP_ENV: 'staging',
+      APP_ENV: 'staging', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
       CORS_ALLOWED_ORIGINS: stagingOrigin,
       COOKIE_SECURE: 'true',
       MAIL_TRANSPORT_MODE: 'smtp',
@@ -3461,8 +3461,8 @@ test('[PURE UNIT & IN-MEMORY MOCK HTTP] Default 23 isolated stores including Per
   // 1. Verify default createAuthRateLimiters creates 23 independent BoundedMemoryStores (10,000 maxEntries each)
   const defaultLimiters = createAuthRateLimiters();
   try {
-    assert.equal(defaultLimiters.trackedStores.length, 27);
-    assert.equal(new Set(defaultLimiters.trackedStores).size, 27);
+    assert.equal(defaultLimiters.trackedStores.length, 33);
+    assert.equal(new Set(defaultLimiters.trackedStores).size, 33);
     for (const store of defaultLimiters.trackedStores) {
       assert.equal(store instanceof BoundedMemoryStore, true);
       assert.equal(store.maxEntries, 10_000);

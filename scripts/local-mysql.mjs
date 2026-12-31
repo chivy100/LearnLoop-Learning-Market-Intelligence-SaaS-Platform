@@ -8,7 +8,7 @@
 // overwrites an existing .env file.
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readFileSync, writeFileSync, chmodSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
@@ -197,6 +197,7 @@ async function setup() {
     LEARNLOOP_DEMO_SEED_PASSWORD: demoPassword,
     JWT_SIGNING_SECRET: secret(32),
     SUPPORT_SENDER_REF_KEY: secret(32),
+    MFA_ENCRYPTION_KEY: secret(32),
     MAIL_TRANSPORT_MODE: 'mailpit',
     PUBLIC_APP_URL: 'http://127.0.0.1:5173',
     LEARNLOOP_LOCAL_SERVER_UUID: uuid,
@@ -223,12 +224,16 @@ Done. MySQL is running on 127.0.0.1:${port}.
 /** The environment for child processes: settings come from root .env only, never from the shell. */
 const cleanEnv = () => Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(MYSQL_|LEARNLOOP_|NODE_ENV$|APP_ENV$)/.test(name)));
 
+function hasLaterMigrations(mysql, dir, port, database) {
+  const ledger = sql(mysql, dir, port, `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '${database}' AND table_name = 'schema_migrations';`);
+  return ledger === '1' && sql(mysql, dir, port, "SELECT COUNT(*) FROM schema_migrations WHERE version LIKE '010%';", database) === '1';
+}
+
 function applyMigrations(mysql, dir, port) {
   const env = cleanEnv();
   const revoke = "REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'learnloop_migrator'@'localhost';";
   // The first profile refuses a ledger that already holds later versions, so skip it then.
-  const ledger = sql(mysql, dir, port, `SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '${DATABASE}' AND table_name = 'schema_migrations';`);
-  const later = ledger === '1' && sql(mysql, dir, port, "SELECT COUNT(*) FROM schema_migrations WHERE version LIKE '010%';", DATABASE) === '1';
+  const later = hasLaterMigrations(mysql, dir, port, DATABASE);
   try {
     for (const profile of later ? ['g6-domain'] : ['g5-foundation', 'g6-domain']) {
       const grants = run(process.execPath, ['scripts/uat.mjs', 'migrator-grants', profile], { cwd: root, env });
@@ -309,7 +314,6 @@ async function testDatabase() {
   const current = instance();
   if (!isOurs(mysql, current)) fail('Start the local database first: npm run db:start');
   const testEnv = path.join(root, '.env.test');
-  if (existsSync(testEnv)) fail(`${testEnv} already exists, so nothing was changed.`);
   const { dir, port } = current;
   const DB = 'learnloop_test';
   const forTest = (text) => text.replaceAll(DATABASE, DB);
@@ -318,11 +322,12 @@ async function testDatabase() {
     const line = new RegExp(`^${name}=.*$`, 'm');
     text = line.test(text) ? text.replace(line, () => `${name}=${value}`) : `${text.trimEnd()}\n${name}=${value}\n`;
   }
-  writeFileSync(testEnv, text, { flag: 'wx', mode: 0o600 });
+  // Run again after pulling new migrations: the settings file stays, the schema is brought up to date.
+  if (!existsSync(testEnv)) writeFileSync(testEnv, text, { flag: 'wx', mode: 0o600 });
   sql(mysql, dir, port, `CREATE DATABASE IF NOT EXISTS ${DB} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`);
   const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(MYSQL_|LEARNLOOP_|NODE_ENV$|APP_ENV$)/.test(name)));
   const revoke = "REVOKE ALL PRIVILEGES, GRANT OPTION FROM 'learnloop_migrator'@'localhost';";
-  for (const profile of ['g5-foundation', 'g6-domain']) {
+  for (const profile of hasLaterMigrations(mysql, dir, port, DB) ? ['g6-domain'] : ['g5-foundation', 'g6-domain']) {
     const grants = forTest(run(process.execPath, ['scripts/uat.mjs', 'migrator-grants', profile], { cwd: root, env }));
     sql(mysql, dir, port, `${revoke}\n${grants}`);
     run(process.execPath, ['--env-file=../.env.test', 'src/cli/migrate.js', '--profile', profile, '--database', DB, '--apply', '--confirm-database', DB], { cwd: path.join(root, 'backend'), env });
@@ -334,6 +339,12 @@ async function testDatabase() {
   // Test fixtures remove the rows they created; the development schema gets no such right.
   sql(mysql, dir, port, `GRANT SELECT, DELETE ON ${DB}.* TO 'learnloop_app'@'localhost';`);
   console.log('learnloop_test is ready. Run the tests with: npm run test:mysql');
+}
+
+/** The folder of uploaded files, as the server reads it. */
+function storageFolder() {
+  const configured = existsSync(envFile) ? /^FILE_STORAGE_DIR=(.+)$/m.exec(readFileSync(envFile, 'utf8'))?.[1].trim() : '';
+  return path.resolve(root, configured || 'storage');
 }
 
 /** Dump tool shipped beside the mysql client. */
@@ -353,7 +364,10 @@ function backup() {
   const file = path.join(folder, `${DATABASE}-${new Date().toISOString().replace(/[:.]/g, '-')}.sql`);
   const connection = rootArgs(current.dir, current.port).filter((arg) => !['--batch', '--skip-column-names'].includes(arg));
   run(dumpTool(mysql), [...connection, '--single-transaction', '--triggers', '--routines', '--hex-blob', '--set-gtid-purged=OFF', `--result-file=${file}`, DATABASE]);
-  console.log(`Backup written: ${file}\nIt contains personal data: keep it private.`);
+  // Uploaded files belong to the rows that name them, so both are kept together.
+  const files = storageFolder();
+  if (existsSync(files)) cpSync(files, `${file}.files`, { recursive: true });
+  console.log(`Backup written: ${file}${existsSync(files) ? `\nUploaded files: ${file}.files` : ''}\nIt contains personal data: keep it private.`);
 }
 
 /** Replaces the schema with the content of a backup. Destructive, so the schema name must be typed. */
@@ -370,6 +384,9 @@ function restore() {
   if (!content.includes('CREATE TABLE `schema_migrations`')) fail('This file is not a complete LearnLoop backup. Nothing was changed.');
   sql(mysql, current.dir, current.port, `DROP DATABASE IF EXISTS ${DATABASE}; CREATE DATABASE ${DATABASE} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`);
   sql(mysql, current.dir, current.port, content, DATABASE);
+  const files = `${file}.files`;
+  // Files uploaded after the backup stay in the folder: no row names them, so nobody can open them.
+  if (existsSync(files)) cpSync(files, storageFolder(), { recursive: true });
   console.log(`Restored ${DATABASE} from ${file}`);
 }
 

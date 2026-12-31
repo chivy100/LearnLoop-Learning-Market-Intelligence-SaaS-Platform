@@ -65,6 +65,10 @@ export function createAuthRouter({
     controller.login,
   );
 
+  // The code asked for after the password; the same origin and header rules apply.
+  router.all('/login/mfa', loginGuard);
+  router.post('/login/mfa', rateLimiters.loginIp, controller.loginMfa);
+
   // Enforce strict Cookie CSRF on cookie-authenticated lifecycle routes even when mounted standalone
   router.all(['/refresh', '/logout', '/logout-all'], cookieLifecycleGuard);
 

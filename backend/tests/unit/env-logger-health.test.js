@@ -64,7 +64,7 @@ test('[PURE UNIT] parseEnv fails fast on missing vars, wildcard CORS, origin pat
     () =>
       parseEnv(
         validDevEnv({
-          APP_ENV: 'production',
+          APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
           NODE_ENV: 'production',
           MYSQL_PASSWORD: 'REPLACE_WITH_LOCAL_MYSQL_SECRET',
         }),
@@ -84,7 +84,7 @@ test('[PURE UNIT] parseEnv fails fast on missing vars, wildcard CORS, origin pat
   assert.equal(devCfg.JSON_BODY_LIMIT_PROVISIONAL, false);
 
   const prodWithoutLimit = validDevEnv({
-    APP_ENV: 'production',
+    APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
     NODE_ENV: 'production',
     CORS_ALLOWED_ORIGINS: 'https://learnloop.example.com',
     MYSQL_USER: 'learnloop_prod_app',
@@ -99,7 +99,7 @@ test('[PURE UNIT] parseEnv fails fast on missing vars, wildcard CORS, origin pat
   assert.throws(() => parseEnv(validDevEnv({ JSON_BODY_LIMIT_BYTES: '131072' })), /fixes JSON_BODY_LIMIT_BYTES at 262144/);
 
   const stagingExplicit = validDevEnv({
-    APP_ENV: 'staging',
+    APP_ENV: 'staging', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
     NODE_ENV: 'production',
     CORS_ALLOWED_ORIGINS: 'https://staging.learnloop.example.com',
     MYSQL_USER: 'learnloop_stg_app',
@@ -117,7 +117,7 @@ test('[PURE UNIT] parseEnv fails fast on missing vars, wildcard CORS, origin pat
     () =>
       parseEnv(
         validDevEnv({
-          APP_ENV: 'staging',
+          APP_ENV: 'staging', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
           NODE_ENV: 'production',
           CORS_ALLOWED_ORIGINS: 'http://staging.learnloop.example.com',
           MYSQL_USER: 'learnloop_stg_app',
@@ -131,7 +131,7 @@ test('[PURE UNIT] parseEnv fails fast on missing vars, wildcard CORS, origin pat
     () =>
       parseEnv(
         validDevEnv({
-          APP_ENV: 'production',
+          APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
           NODE_ENV: 'production',
           CORS_ALLOWED_ORIGINS: 'http://learnloop.example.com',
           MYSQL_USER: 'learnloop_prod_app',
@@ -148,7 +148,7 @@ test('[PURE UNIT] parseEnv fails fast on missing vars, wildcard CORS, origin pat
     () =>
       parseEnv(
         validDevEnv({
-          APP_ENV: 'production',
+          APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
           NODE_ENV: 'production',
           CORS_ALLOWED_ORIGINS: 'https://learnloop.example.com',
           MYSQL_USER: 'learnloop_prod_app',
@@ -164,7 +164,7 @@ test('[PURE UNIT] parseEnv fails fast on missing vars, wildcard CORS, origin pat
     () =>
       parseEnv(
         validDevEnv({
-          APP_ENV: 'production',
+          APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
           NODE_ENV: 'production',
           CORS_ALLOWED_ORIGINS: 'https://learnloop.example.com',
           MYSQL_USER: 'learnloop_prod_app',
@@ -267,7 +267,7 @@ test('[PURE UNIT & IN-MEMORY MOCK HTTP] dual local Origin allowlist accepts exac
 
   assert.throws(
     () => parseEnv(validDevEnv({
-      APP_ENV: 'production',
+      APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required',
       NODE_ENV: 'production',
       CORS_ALLOWED_ORIGINS: 'http://localhost:5173,http://127.0.0.1:5173',
       MYSQL_USER: 'learnloop_prod_app',

@@ -25,6 +25,9 @@ build/
 tmp/
 *.tmp
 
+# Uploaded files
+/storage/
+
 # Database dumps and OS artifacts
 *.dump
 *.sql.gz

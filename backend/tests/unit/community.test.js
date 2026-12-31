@@ -11,6 +11,8 @@ import {
 import { createCommunityService } from '../../src/modules/community/community.service.js';
 import { createCommunityRouter } from '../../src/modules/community/community.routes.js';
 
+const pass = (_req, _res, next) => next();
+
 const AUTH = Object.freeze({ userId: 7, tokenVersion: '1' });
 
 test('requires explicit charter acknowledgement and rejects mass assignment', () => {
@@ -131,7 +133,7 @@ test('public group DTO omits internal identifiers and creator identity', async (
 test('router mounts public charter and leaves protected routes behind auth middleware', () => {
   const auth = (_req, _res, next) => next();
   const service = { charter: () => ({ version: '1.0' }), createGroup: async () => ({ statusCode: 201, data: {} }) };
-  const router = createCommunityRouter({ communityService: service, authenticateMiddleware: auth });
+  const router = createCommunityRouter({ communityService: service, authenticateMiddleware: auth, rateLimiters: { communityWriteUser: pass, communityPublishUser: pass, communityReportUser: pass } });
   const routes = router.stack.filter((layer) => layer.route).map((layer) => `${Object.keys(layer.route.methods)[0].toUpperCase()} ${layer.route.path}`);
   assert.ok(routes.includes('GET /charter'));
   assert.ok(routes.includes('POST /groups'));
@@ -284,7 +286,7 @@ test('GET /groups/:groupId/members forwards query pagination to listGroupMembers
       return { items: [], pagination: { limit: 10, offset: 5, hasMore: false } };
     },
   };
-  const router = createCommunityRouter({ communityService, authenticateMiddleware: auth });
+  const router = createCommunityRouter({ communityService, authenticateMiddleware: auth, rateLimiters: { communityWriteUser: pass, communityPublishUser: pass, communityReportUser: pass } });
   const layer = router.stack.find((item) => item.route?.path === '/groups/:groupId/members' && item.route.methods.get);
   assert.ok(layer);
   const handler = layer.route.stack.at(-1).handle;

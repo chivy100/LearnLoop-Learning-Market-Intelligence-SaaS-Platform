@@ -171,7 +171,7 @@ export function createAccountLifecycleRepository() {
       [userId],
     );
     await tx.execute(
-      `UPDATE skill_evidence se SET evidence_url = NULL, redaction_state = 'redacted', redacted_at = UTC_TIMESTAMP(3),
+      `UPDATE skill_evidence se SET evidence_url = NULL, stored_file_id = NULL, redaction_state = 'redacted', redacted_at = UTC_TIMESTAMP(3),
        redaction_reason = 'account_closed', status = 'withdrawn', withdrawn_at = COALESCE(withdrawn_at, UTC_TIMESTAMP(3))
        WHERE se.owner_user_id = ? AND EXISTS (SELECT 1 FROM skill_evidence_reviews r WHERE r.skill_evidence_id = se.id)`,
       [userId],
@@ -182,6 +182,11 @@ export function createAccountLifecycleRepository() {
       [userId],
     );
     await tx.execute('DELETE FROM skill_check_attempts WHERE owner_user_id = ?', [userId]);
+    // The bytes are removed by the next clean-up run; from now on nobody can open them.
+    await tx.execute('UPDATE stored_files SET deleted_at = UTC_TIMESTAMP(3), attached_at = NULL, updated_at = UTC_TIMESTAMP(3) WHERE owner_user_id = ? AND deleted_at IS NULL', [userId]);
+    await tx.execute('DELETE FROM user_mfa_challenges WHERE user_id = ?', [userId]);
+    await tx.execute('DELETE FROM user_mfa_recovery_codes WHERE user_id = ?', [userId]);
+    await tx.execute('DELETE FROM user_mfa_factors WHERE user_id = ?', [userId]);
     await tx.execute(
       `DELETE FROM user_skills WHERE owner_user_id = ?
        AND NOT EXISTS (SELECT 1 FROM skill_evidence e WHERE e.user_skill_id = user_skills.id)

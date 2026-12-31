@@ -5,6 +5,7 @@ import { normalizeTokenVersionDecimal } from './jwt.service.js';
 import { verifyTransactionalPasswordStepUp } from './transactional-password-step-up.js';
 import { createNotificationWriter } from '../notifications/notification.writer.js';
 import { rejectAfterAuthorizedAudit } from '../trust-governance/authz-tx.js';
+import { removeSecondStep } from './mfa/mfa.service.js';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const ALLOWED_TRANSITIONS = new Set(['active:suspended', 'suspended:active']);
@@ -319,6 +320,29 @@ export function createAccountLifecycleService({
     });
   }
 
+  /** For someone who lost their phone and their recovery codes. Their sessions end, so they sign in again. */
+  async function resetSecondStep({ authContext, targetUserPublicId, reason, requestId = null, stepUpPassword }) {
+    if (!authContext?.userId || !UUID_PATTERN.test(String(targetUserPublicId ?? ''))) throw invalidInput();
+    const cleanReason = cleanReasonText(reason);
+    return asAdminOnTarget({
+      authContext,
+      resolve: (tx) => resolveResources(tx, null, targetUserPublicId),
+      action: async ({ tx, liveContext }) => {
+        await verifyPassword(tx, liveContext.user.id, stepUpPassword);
+        const target = liveContext.target;
+        if (!target || target.publicId !== targetUserPublicId) throw notFound();
+        if ((await repository.findActivePlatformRolesByUserId(tx, target.id)).some((role) => role !== 'learner')) {
+          throw conflict('MFA_RESET_NEEDS_OPERATOR', 'An account with a platform role is reset by the operator on the server');
+        }
+        if (!await removeSecondStep(tx, { userId: target.id })) throw conflict('MFA_NOT_ENABLED', 'Two-step sign-in is not on');
+        await repository.revokeActiveAndRotatedSessions(tx, target.id);
+        await notifier.notify(tx, { event: 'ACCOUNT_MFA_CHANGED', to: target.id, actorUserId: liveContext.user.id, params: { status: 'reset' } });
+        return { statusCode: 200, data: { userId: target.publicId, enabled: false }, auditOverrides: { targetType: 'user', targetRef: target.publicId, reasonText: cleanReason, metadata: {} } };
+      },
+      auditEvent: { requestId, actionCode: 'ACCOUNT_MFA_RESET', targetType: 'user', targetRef: targetUserPublicId, outcome: 'success', reasonText: cleanReason },
+    });
+  }
+
   const outcomeOf = (group) => {
     if (Number(group.otherOwners) > 0) return 'keep';
     return Number(group.candidates) > 0 ? 'transfer' : 'archive';
@@ -473,5 +497,5 @@ export function createAccountLifecycleService({
     });
   }
 
-  return Object.freeze({ changeStatus, requestClosure, decideClosure, previewClosure, selfDelete });
+  return Object.freeze({ changeStatus, resetSecondStep, requestClosure, decideClosure, previewClosure, selfDelete });
 }

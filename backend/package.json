@@ -15,6 +15,7 @@
     "db:seed:demo": "node --env-file-if-exists=../.env ../db/seeds/demo/seed-demo.js --confirm-database learnloop_dev",
     "seed": "node --env-file-if-exists=../.env ../db/seeds/demo/seed-demo.js",
     "data:sync": "node --env-file-if-exists=../.env src/cli/sync-market-data.js",
+    "mfa:reset": "node --env-file-if-exists=../.env src/cli/reset-mfa.js",
     "mail:check": "node --env-file-if-exists=../.env src/cli/mail-check.js",
     "skills:import": "node --env-file-if-exists=../.env src/cli/import-reference-skills.js",
     "data:status": "node --env-file-if-exists=../.env src/cli/sync-market-data.js --status",
@@ -30,6 +31,7 @@
     "helmet": "9.0.0",
     "jose": "6.3.1",
     "mysql2": "3.26.7",
+    "sharp": "0.35.6",
     "zod": "4.6.7"
   }
 }

@@ -422,6 +422,17 @@
       "reason": "Keeps the verified level apart from the declared level and lets skills be archived."
     },
     {
+      "id": "031_files_and_mfa",
+      "kind": "migration",
+      "file": "031_files_and_mfa.sql",
+      "status": "ACTIVE",
+      "sha256": "4d6439bf3fb407df9ac39584ada38f28e3abb30733bdaae760b5e8d762e1bda9",
+      "dependsOn": [
+        "030_verified_level_and_archive"
+      ],
+      "reason": "Adds uploaded files, file evidence and two-step sign-in."
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

@@ -3,6 +3,8 @@ import { StatusDistributionBar } from '../../components/ui/data-viz.jsx';
 import { formatDay, t } from '../../i18n/locale.js';
 import { growthApi } from '../../api/growth.js';
 import Button from '../../components/ui/button.jsx';
+import FileField from '../../components/ui/file-field.jsx';
+import { FileDownload } from '../../components/ui/stored-file.jsx';
 import Drawer from '../../components/ui/drawer.jsx';
 import CanonicalErrorAlert from '../../components/CanonicalErrorAlert.jsx';
 import RevealPanel from '../../components/ui/reveal-panel.jsx';
@@ -176,8 +178,8 @@ export default function SkillsSection({
                       {skillEvidences.length === 0 && !busy ? (
                         <EmptyState
                           compact
-                          title={t('Chưa có liên kết minh chứng nào')}
-                          description={t('Đính kèm đường dẫn GitHub, Portfolio hoặc bản demo công khai bên dưới.')}
+                          title={t('Chưa có minh chứng nào')}
+                          description={t('Thêm đường dẫn GitHub, Portfolio, bản demo công khai hoặc tải tệp lên bên dưới.')}
                         />
                       ) : (
                         <ul className="grid gap-3 list-none p-0">
@@ -187,17 +189,19 @@ export default function SkillsSection({
                             return (
                               <li key={item.id} className="border-t border-hairline pt-3">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
+                                  {item.file ? <strong>{item.title}</strong> : (
                                   <a href={item.evidenceUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-800 inline-flex items-center gap-1.5 hover:underline">
                                     <span>{item.title}</span>
                                     <ExternalLink size={13} aria-hidden="true" />
                                   </a>
+                                  )}
                                   <div className="flex flex-wrap gap-1.5">
                                     <span className="status-pill">{REVIEW_STATUS_LABELS[item.reviewStatus] || item.reviewStatus}</span>
                                     <span className="status-pill">{VISIBILITY_LABELS[item.visibility] || item.visibility}</span>
                                     {item.archivedAt && <span className="status-pill">{t('Đã lưu trữ')}</span>}
                                   </div>
                                 </div>
-                                <small className="muted-copy block break-all mt-1">{item.evidenceUrl}</small>
+                                {item.file ? <FileDownload file={item.file} /> : <small className="muted-copy block break-all mt-1">{item.evidenceUrl}</small>}
                                 {(item.completedOn || item.createdAt) && (
                                   <small className="muted-copy block mt-1 tabular-nums">
                                     {item.completedOn ? t('Ngày hoàn thành: {value}', { value: formatDay(item.completedOn) }) : ''}
@@ -248,6 +252,7 @@ export default function SkillsSection({
                                           setEditingEvidenceId(item.id);
                                           setEvidenceEditForm({
                                             title: item.title ?? '',
+                                            file: item.file ?? null,
                                             evidenceUrl: item.evidenceUrl ?? '',
                                             evidenceType: item.evidenceType ?? 'github',
                                             description: item.description ?? '',
@@ -272,15 +277,18 @@ export default function SkillsSection({
                                       className="mt-3 grid gap-3 rounded-lg bg-subtle p-3 md:grid-cols-2"
                                       onSubmit={(e) => submit(e, () => growthApi.patchSkillEvidence(skill.id, item.id, {
                                         title: evidenceEditForm.title,
-                                        evidenceUrl: evidenceEditForm.evidenceUrl,
-                                        evidenceType: evidenceEditForm.evidenceType || 'github',
+                                        ...(item.file
+                                          ? (evidenceEditForm.file && evidenceEditForm.file.fileId !== item.file.fileId ? { fileId: evidenceEditForm.file.fileId } : {})
+                                          : { evidenceUrl: evidenceEditForm.evidenceUrl, evidenceType: evidenceEditForm.evidenceType || 'github' }),
                                         description: evidenceEditForm.description || null,
                                         completedOn: evidenceEditForm.completedOn || null,
                                       }), () => { setEditingEvidenceId(null); setEvidenceEditForm({}); }, () => loadEvidencesForSkill(skill.id))}
                                     >
                                       <label className="field"><span>{t('Tiêu đề minh chứng')}</span><input name="personal_growth_f11" type="text" required maxLength={160} value={evidenceEditForm.title ?? ''} onChange={(e) => setEvidenceEditForm({ ...evidenceEditForm, title: e.target.value })} /></label>
+                                      {item.file ? <div className="md:col-span-2"><FileField label={t('Tệp minh chứng')} purpose="evidence" value={evidenceEditForm.file} disabled={busy} required onChange={(file) => setEvidenceEditForm((current) => ({ ...current, file }))} /></div> : <>
                                       <label className="field"><span>{t('URL minh chứng bên ngoài')}</span><input name="personal_growth_f12" type="url" required maxLength={500} value={evidenceEditForm.evidenceUrl ?? ''} onChange={(e) => setEvidenceEditForm({ ...evidenceEditForm, evidenceUrl: e.target.value })} />{githubLinkMismatch(evidenceEditForm.evidenceType, evidenceEditForm.evidenceUrl) && githubWarning}</label>
                                       <label className="field"><span>{t('Loại minh chứng')}</span><select name="personal_growth_f13" required value={evidenceEditForm.evidenceType ?? 'github'} onChange={(e) => setEvidenceEditForm({ ...evidenceEditForm, evidenceType: e.target.value })}>{['github', 'portfolio', 'public_demo', 'external_document'].map((value) => <option key={value} value={value}>{EVIDENCE_TYPE_LABELS[value]}</option>)}</select></label>
+                                      </>}
                                       <label className="field"><span>{t('Mô tả (tùy chọn)')}</span><input name="personal_growth_f14" type="text" maxLength={1000} value={evidenceEditForm.description ?? ''} onChange={(e) => setEvidenceEditForm({ ...evidenceEditForm, description: e.target.value })} /></label>
                                       <label className="field"><span>{t('Ngày hoàn thành (tùy chọn)')}</span><input name="personal_growth_f15" type="date" max={localToday()} value={evidenceEditForm.completedOn ?? ''} onChange={(e) => setEvidenceEditForm({ ...evidenceEditForm, completedOn: e.target.value })} /></label>
                                       <div className="flex items-end"><Button type="submit" disabled={busy}>{t('Lưu thay đổi minh chứng')}</Button></div>
@@ -297,22 +305,24 @@ export default function SkillsSection({
                         onSubmit={(e) => submit(e, () => growthApi.createSkillEvidence(skill.id, {
                           title: form.evidenceTitle,
                           evidenceType: form.evidenceType,
-                          evidenceUrl: form.evidenceUrl,
+                          ...(form.evidenceType === 'uploaded_file' ? { fileId: form.evidenceFile?.fileId } : { evidenceUrl: form.evidenceUrl }),
                           description: form.evidenceDescription || null,
                           completedOn: form.evidenceCompletedOn || null,
-                        }), () => clearFields('evidenceTitle', 'evidenceType', 'evidenceUrl', 'evidenceDescription', 'evidenceCompletedOn'), () => loadEvidencesForSkill(skill.id))}
+                        }), () => clearFields('evidenceTitle', 'evidenceType', 'evidenceUrl', 'evidenceFile', 'evidenceDescription', 'evidenceCompletedOn'), () => loadEvidencesForSkill(skill.id))}
                       >
                         {field('evidenceTitle', t('Tiêu đề minh chứng'), 'text', true, { maxLength: 160 })}
-                        {field('evidenceUrl', t('URL minh chứng bên ngoài'), 'url', true, { maxLength: 500 })}
                         <label className="field">
                           <span>{t('Loại minh chứng')}</span>
                           <select name="personal_growth_f16" required value={form.evidenceType ?? ''} onChange={(e) => setForm({ ...form, evidenceType: e.target.value })}>
                             <option value="">{t('Chọn loại minh chứng')}</option>
-                            {['github', 'portfolio', 'public_demo', 'external_document'].map((value) => (
+                            {['github', 'portfolio', 'public_demo', 'external_document', 'uploaded_file'].map((value) => (
                               <option key={value} value={value}>{EVIDENCE_TYPE_LABELS[value]}</option>
                             ))}
                           </select>
                         </label>
+                        {form.evidenceType === 'uploaded_file'
+                          ? <div className="md:col-span-2"><FileField label={t('Tệp minh chứng')} purpose="evidence" value={form.evidenceFile ?? null} disabled={busy} required onChange={(file) => setForm((current) => ({ ...current, evidenceFile: file }))} /></div>
+                          : field('evidenceUrl', t('URL minh chứng bên ngoài'), 'url', true, { maxLength: 500 })}
                         {field('evidenceDescription', t('Mô tả (tùy chọn)'), 'text', false, { maxLength: 1000 })}
                         {field('evidenceCompletedOn', t('Ngày hoàn thành (tùy chọn)'), 'date', false, { max: localToday() })}
                         {githubLinkMismatch(form.evidenceType, form.evidenceUrl) && <p className="md:col-span-2 text-sm">{githubWarning}</p>}

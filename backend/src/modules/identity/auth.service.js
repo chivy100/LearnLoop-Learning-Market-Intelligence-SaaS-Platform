@@ -17,6 +17,7 @@ import {
   verifyEmailResendBodySchema,
 } from './auth.schemas.js';
 import { hashNewPassword, isArgon2idPhcHash, verifyPasswordHash } from './password.service.js';
+import { mfaLoginBodySchema } from './mfa/mfa.routes.js';
 
 const EMAIL_VERIFY_TTL_MS = 24 * 60 * 60 * 1000;
 const PASSWORD_RESET_TTL_MS = 30 * 60 * 1000;
@@ -72,6 +73,7 @@ export function createAuthService({
   mailer,
   outbox = null,
   dispatcher = null,
+  mfaService = null,
   logger = null,
   now = () => new Date(),
 } = {}) {
@@ -312,9 +314,22 @@ export function createAuthService({
       });
     }
 
+    const secondStep = mfaService ? await mfaService.beginLogin({ userId: candidate.id, tokenVersion: candidate.tokenVersion }) : null;
+    if (secondStep) return { responseBody: secondStep, refreshCookie: null };
+    return openSession({ userId: candidate.id, userAgent, ip, requestId, currentNow });
+  }
+
+  /** The second half of a sign-in that asked for a code. */
+  async function completeMfaLogin({ payload, userAgent, ip, requestId }) {
+    const dto = parseStrictDto(mfaLoginBodySchema, payload);
+    const { userId } = await mfaService.finishLogin({ ...dto, requestId });
+    return openSession({ userId, userAgent, ip, requestId, currentNow: now() });
+  }
+
+  async function openSession({ userId, userAgent, ip, requestId, currentNow }) {
     const { rawRefreshToken, maxAgeMs, ...session } = newSession({ userAgent, ip, currentNow });
     const sessionResult = await authRepository.createLoginSession({
-      userId: candidate.id,
+      userId,
       ...session,
       requestId,
       now: currentNow,
@@ -602,6 +617,7 @@ export function createAuthService({
     verifyEmail,
     resendEmailVerification,
     login,
+    completeMfaLogin,
     refresh,
     logout,
     logoutAll,

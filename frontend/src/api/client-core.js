@@ -12,6 +12,7 @@ const REPLAY_SAFE_METHODS = new Set(['get', 'head', 'options']);
 const CONTEXT_INVALID_CODES = new Set(['MEMBERSHIP_REVOKED', 'ORG_SUSPENDED', 'ROLE_CONTEXT_STALE']);
 const COOKIE_LIFECYCLE_PATHS = new Set([
   '/auth/login',
+  '/auth/login/mfa',
   '/auth/refresh',
   '/auth/logout',
   '/auth/logout-all',
@@ -20,6 +21,7 @@ const COOKIE_LIFECYCLE_PATHS = new Set([
 ]);
 const BEARER_EXEMPT_AUTH_PATHS = new Set([
   '/auth/login',
+  '/auth/login/mfa',
   '/auth/register',
   '/auth/verify-email',
   '/auth/verify-email/resend',

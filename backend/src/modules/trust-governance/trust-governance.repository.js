@@ -1105,7 +1105,8 @@ export function createTrustGovernanceRepository() {
       const [countRows] = await tx.execute(`SELECT COUNT(*) AS total FROM users u ${clause}`, params);
       const [rows] = await tx.execute(
         `SELECT u.id, u.public_id AS userPublicId, u.display_name AS displayName, u.email_display AS email,
-           (u.email_verified_at IS NOT NULL) AS emailVerified, u.status, u.created_at AS createdAt
+           (u.email_verified_at IS NOT NULL) AS emailVerified, u.status, u.created_at AS createdAt,
+           EXISTS (SELECT 1 FROM user_mfa_factors f WHERE f.user_id = u.id AND f.status = 'active') AS mfaEnabled
          FROM users u ${clause}
          ORDER BY ${sortColumn} ${direction === 'asc' ? 'ASC' : 'DESC'}, u.id ASC
          LIMIT ? OFFSET ?`,

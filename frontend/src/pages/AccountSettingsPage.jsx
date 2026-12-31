@@ -7,6 +7,7 @@ import Button from '../components/ui/button.jsx';
 import { Card } from '../components/ui/card.jsx';
 import ChangePasswordSection from '../features/account/ChangePasswordSection.jsx';
 import CloseAccountSection from '../features/account/CloseAccountSection.jsx';
+import MfaSection from '../features/account/MfaSection.jsx';
 import OrgMembershipSection from '../features/account/OrgMembershipSection.jsx';
 import ThemeSwitcher from '../components/ui/theme-switcher.jsx';
 import LanguageSwitcher from '../components/ui/language-switcher.jsx';
@@ -63,6 +64,8 @@ export default function AccountSettingsPage() {
       <OrgMembershipSection />
 
       <ChangePasswordSection />
+
+      <MfaSection />
 
       <section className="mt-6 border-t border-hairline pt-6">
         <h2 className="mt-0">{t('Quản lý phiên đăng nhập')}</h2>

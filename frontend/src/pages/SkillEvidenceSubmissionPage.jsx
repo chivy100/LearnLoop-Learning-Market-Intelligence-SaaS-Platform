@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useParams } from 'react-router-dom';
 import CanonicalErrorAlert from '../components/CanonicalErrorAlert.jsx';
 import Button from '../components/ui/button.jsx';
+import FileField from '../components/ui/file-field.jsx';
 import Input from '../components/ui/input.jsx';
 import { Card } from '../components/ui/card.jsx';
 import PageHeader from '../components/ui/page-header.jsx';
@@ -15,11 +16,12 @@ const EVIDENCE_TYPES = Object.freeze([
   ['portfolio', t('Portfolio cá nhân')],
   ['public_demo', t('Bản demo công khai')],
   ['external_document', t('Tài liệu bên ngoài')],
+  ['uploaded_file', t('Tệp tải lên (PDF hoặc ảnh)')],
 ]);
 
 export default function SkillEvidenceSubmissionPage() {
   const { userSkillId } = useParams();
-  const [form, setForm] = useState({ title: '', evidenceType: '', description: '', evidenceUrl: '', completedOn: '' });
+  const [form, setForm] = useState({ title: '', evidenceType: '', description: '', evidenceUrl: '', file: null, completedOn: '' });
   const [errors, setErrors] = useState({});
   const [requestError, setRequestError] = useState(null);
   const [busy, setBusy] = useState(false);
@@ -59,7 +61,7 @@ export default function SkillEvidenceSubmissionPage() {
       <PageHeader
         eyebrow={t('Phát triển cá nhân')}
         title={t('Thêm minh chứng kỹ năng')}
-        description={t('Gắn liên kết minh chứng cho kỹ năng của bạn. LearnLoop chỉ lưu liên kết và không tự động truy xuất nội dung bên ngoài.')}
+        description={t('Gắn liên kết hoặc tệp minh chứng cho kỹ năng của bạn. Với liên kết, LearnLoop chỉ lưu địa chỉ và không tự mở nội dung bên ngoài.')}
         titleId="skill-evidence-title"
         helpTo="/help"
       />
@@ -83,6 +85,9 @@ export default function SkillEvidenceSubmissionPage() {
               </select>
               {errors.evidenceType && <small className="field-error">{errors.evidenceType}</small>}
             </label>
+            {form.evidenceType === 'uploaded_file' ? (
+              <FileField label={t('Tệp minh chứng')} purpose="evidence" value={form.file} disabled={busy} error={errors.file} onChange={(file) => setField('file', file)} />
+            ) : (
             <label className="field">
               <span>{t('Liên kết minh chứng')}</span>
               <Input required name="skill_evidence_submission_f3" type="url" maxLength={500} inputMode="url" autoComplete="url" value={form.evidenceUrl} disabled={busy} aria-invalid={Boolean(errors.evidenceUrl)} aria-describedby={errors.evidenceUrl ? 'evidence-url-error' : 'evidence-url-help'} onChange={(event) => setField('evidenceUrl', event.target.value)} />
@@ -90,6 +95,7 @@ export default function SkillEvidenceSubmissionPage() {
               {errors.evidenceUrl && <small className="field-error" id="evidence-url-error">{errors.evidenceUrl}</small>}
               {githubLinkMismatch(form.evidenceType, form.evidenceUrl) && <small className="text-warning">{t('Liên kết này không trỏ tới GitHub. Bạn vẫn lưu được, hoặc đổi loại minh chứng.')}</small>}
             </label>
+            )}
             <label className="field">
               <span>{t('Mô tả (tùy chọn)')}</span>
               <textarea name="skill_evidence_submission_f4" value={form.description} maxLength={1000} rows={4} disabled={busy} aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? 'evidence-description-error' : undefined} onChange={(event) => setField('description', event.target.value)} />

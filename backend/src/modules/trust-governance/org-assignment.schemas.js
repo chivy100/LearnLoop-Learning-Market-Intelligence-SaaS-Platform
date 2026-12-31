@@ -85,6 +85,8 @@ export const accountStatusBodySchema = z.object({
   externalRef,
 }).strict();
 
+export const mfaResetBodySchema = z.object({ reason, stepUpPassword }).strict();
+
 export const closureRequestBodySchema = z.object({
   reason,
   stepUpPassword,

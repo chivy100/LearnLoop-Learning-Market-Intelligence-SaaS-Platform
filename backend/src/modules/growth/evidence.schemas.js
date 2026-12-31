@@ -3,20 +3,27 @@ import { AppError, mapZodError } from '../../shared/errors/app-error.js';
 import { isFutureCalendarDate, isValidCalendarDateString } from '../../shared/date-helpers.js';
 import { isInternalHost } from '../../shared/public-url.js';
 
-const evidenceTypes = ['github', 'portfolio', 'public_demo', 'external_document'];
+const evidenceTypes = ['github', 'portfolio', 'public_demo', 'external_document', 'uploaded_file'];
 export const createEvidenceBodySchema = z.strictObject({
   title: z.string().trim().min(1).max(160),
   evidenceType: z.enum(evidenceTypes).default('github'),
   description: z.string().trim().max(1000).nullable().optional(),
-  evidenceUrl: z.string().trim().min(1).max(500),
+  evidenceUrl: z.string().trim().min(1).max(500).optional(),
+  fileId: z.uuid().optional(),
   completedOn: z.string().nullable().optional(),
   shareScope: z.literal('private').default('private'),
 }).superRefine((value, context) => {
+  const isFile = value.evidenceType === 'uploaded_file';
+  if (isFile && !value.fileId) context.addIssue({ code: 'custom', path: ['fileId'], message: 'Choose a file' });
+  if (isFile && value.evidenceUrl !== undefined) context.addIssue({ code: 'custom', path: ['evidenceUrl'], message: 'Evidence is either a file or a link' });
+  if (!isFile && value.fileId) context.addIssue({ code: 'custom', path: ['fileId'], message: 'Evidence is either a file or a link' });
   let parsed;
-  try {
-    parsed = new URL(value.evidenceUrl);
-  } catch {
-    context.addIssue({ code: 'custom', path: ['evidenceUrl'], message: 'Enter a valid HTTP or HTTPS URL' });
+  if (!isFile) {
+    try {
+      parsed = new URL(value.evidenceUrl);
+    } catch {
+      context.addIssue({ code: 'custom', path: ['evidenceUrl'], message: 'Enter a valid HTTP or HTTPS URL' });
+    }
   }
   if (parsed && !['http:', 'https:'].includes(parsed.protocol)) {
     context.addIssue({

@@ -35,11 +35,16 @@ const PROFILE_COLUMNS = Object.freeze({
   bioVisibility: 'bio_visibility',
 });
 
+/** What a page needs to offer the file of an evidence row; null when the evidence is a link. */
+const evidenceFile = (alias) => `(SELECT JSON_OBJECT('fileId', f.public_id, 'name', f.original_name, 'mediaType', f.media_type, 'byteSize', f.byte_size, 'scanStatus', f.scan_status)
+                     FROM stored_files f WHERE f.id = ${alias}.stored_file_id) AS evidence_file`;
+
 const EVIDENCE_COLUMNS = Object.freeze({
   title: 'title',
   evidenceType: 'evidence_type',
   description: 'description',
   evidenceUrl: 'evidence_url',
+  storedFileId: 'stored_file_id',
   completedOn: 'completed_on',
 });
 
@@ -197,14 +202,15 @@ export function createGrowthRepository() {
       title,
       evidenceType,
       description,
-      evidenceUrl,
+      evidenceUrl = null,
+      storedFileId = null,
       completedOn,
       visibility,
     }) {
       const [result] = await tx.execute(
         `INSERT INTO skill_evidence
-          (owner_user_id, user_skill_id, title, evidence_type, description, evidence_url, completed_on, visibility)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          (owner_user_id, user_skill_id, title, evidence_type, description, evidence_url, stored_file_id, completed_on, visibility)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           ownerUserId,
           userSkillId,
@@ -212,6 +218,7 @@ export function createGrowthRepository() {
           evidenceType,
           description ?? null,
           evidenceUrl,
+          storedFileId,
           completedOn ?? null,
           visibility,
         ],
@@ -221,7 +228,7 @@ export function createGrowthRepository() {
 
     async findEvidenceByIdAndOwner(tx, evidenceId, ownerUserId) {
       const [rows] = await tx.execute(
-        `SELECT id, user_skill_id, title, evidence_type, description, evidence_url, completed_on,
+        `SELECT id, user_skill_id, title, evidence_type, description, evidence_url, stored_file_id, ${evidenceFile('skill_evidence')}, completed_on,
                 visibility, review_status, status, created_at, updated_at
            FROM skill_evidence
           WHERE id = ? AND owner_user_id = ? LIMIT 1`,
@@ -413,7 +420,7 @@ export function createGrowthRepository() {
       if (decoded) params.push(decoded[0], decoded[0], decoded[1]);
       params.push(limit + 1);
       const [rows] = await tx.execute(
-        `SELECT id, title, evidence_type, description, evidence_url, completed_on, visibility, review_status, withdrawn_at, created_at, updated_at
+        `SELECT id, title, evidence_type, description, evidence_url, stored_file_id, ${evidenceFile('skill_evidence')}, completed_on, visibility, review_status, withdrawn_at, created_at, updated_at
              FROM skill_evidence
             WHERE user_skill_id = ? AND owner_user_id = ? AND redaction_state = 'active'${cursorClause}
             ORDER BY updated_at DESC, id DESC LIMIT ?`,
@@ -616,7 +623,7 @@ export function createGrowthRepository() {
     // --- Evidence mutations, sharing & reviews ---
     async lockEvidenceForUpdate(tx, { evidenceId, userSkillId, ownerUserId }) {
       const [rows] = await tx.execute(
-        `SELECT id, user_skill_id, title, evidence_type, description, evidence_url, completed_on,
+        `SELECT id, user_skill_id, title, evidence_type, description, evidence_url, stored_file_id, ${evidenceFile('skill_evidence')}, completed_on,
                   visibility, review_status, status, redaction_state
              FROM skill_evidence
             WHERE id = ? AND user_skill_id = ? AND owner_user_id = ? LIMIT 1 FOR UPDATE`,
@@ -637,7 +644,7 @@ export function createGrowthRepository() {
 
     async findEvidenceAfterUpdate(tx, { evidenceId, userSkillId, ownerUserId }) {
       const [rows] = await tx.execute(
-        `SELECT id, user_skill_id, title, evidence_type, description, evidence_url, completed_on,
+        `SELECT id, user_skill_id, title, evidence_type, description, evidence_url, stored_file_id, ${evidenceFile('skill_evidence')}, completed_on,
                   visibility, review_status, created_at, updated_at
              FROM skill_evidence
             WHERE id = ? AND user_skill_id = ? AND owner_user_id = ? LIMIT 1`,
@@ -648,7 +655,7 @@ export function createGrowthRepository() {
 
     async lockEvidenceStateForDelete(tx, { evidenceId, userSkillId, ownerUserId }) {
       const [rows] = await tx.execute(
-        `SELECT id, status, redaction_state
+        `SELECT id, status, redaction_state, stored_file_id
              FROM skill_evidence
             WHERE id = ? AND user_skill_id = ? AND owner_user_id = ? LIMIT 1 FOR UPDATE`,
         [evidenceId, userSkillId, ownerUserId],
@@ -761,7 +768,7 @@ export function createGrowthRepository() {
       const cursorClause = decoded ? ' AND (se.created_at > ? OR (se.created_at = ? AND se.id > ?))' : '';
       if (decoded) params.push(decoded[0], decoded[0], decoded[1]);
       params.push(limit + 1);
-      const select = `SELECT se.id AS evidence_id, se.owner_user_id, se.user_skill_id, se.title, se.evidence_type, se.description, se.evidence_url,
+      const select = `SELECT se.id AS evidence_id, se.owner_user_id, se.user_skill_id, se.title, se.evidence_type, se.description, se.evidence_url, ${evidenceFile('se')},
                     se.completed_on, se.review_status, se.created_at, us.proficiency_level, us.verification_status,
                     cs.name AS skill_name, owner.public_id AS owner_public_id, owner.display_name AS owner_display_name,
                     owner_om.id AS owner_membership_id

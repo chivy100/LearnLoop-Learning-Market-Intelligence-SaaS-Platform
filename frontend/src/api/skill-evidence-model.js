@@ -1,6 +1,6 @@
 import { t } from '../i18n/locale.js';
 import { localToday } from '../features/growth/growth-shared.js';
-export function buildSkillEvidencePayload({ title, evidenceType, description, evidenceUrl, completedOn }) {
+export function buildSkillEvidencePayload({ title, evidenceType, description, evidenceUrl, file, completedOn }) {
   const errors = {};
   const cleanTitle = String(title ?? '').trim();
   const cleanUrl = String(evidenceUrl ?? '').trim();
@@ -10,11 +10,15 @@ export function buildSkillEvidencePayload({ title, evidenceType, description, ev
   if (!cleanTitle) errors.title = t('Vui lòng nhập tiêu đề cho minh chứng.');
   else if (cleanTitle.length > 160) errors.title = t('Tiêu đề tối đa 160 ký tự.');
 
+  const isFile = evidenceType === 'uploaded_file';
+  if (isFile && !file?.fileId) errors.file = t('Vui lòng chọn tệp minh chứng.');
   let parsedUrl;
-  try {
-    parsedUrl = new URL(cleanUrl);
-  } catch {
-    errors.evidenceUrl = t('Vui lòng nhập địa chỉ HTTP hoặc HTTPS đầy đủ.');
+  if (!isFile) {
+    try {
+      parsedUrl = new URL(cleanUrl);
+    } catch {
+      errors.evidenceUrl = t('Vui lòng nhập địa chỉ HTTP hoặc HTTPS đầy đủ.');
+    }
   }
   if (parsedUrl && !['http:', 'https:'].includes(parsedUrl.protocol)) {
     errors.evidenceUrl = t('Chỉ hỗ trợ liên kết HTTP hoặc HTTPS.');
@@ -32,7 +36,7 @@ export function buildSkillEvidencePayload({ title, evidenceType, description, ev
       errors.completedOn = t('Ngày hoàn thành không được ở tương lai.');
     }
   }
-  if (!['github', 'portfolio', 'public_demo', 'external_document'].includes(evidenceType)) {
+  if (!['github', 'portfolio', 'public_demo', 'external_document', 'uploaded_file'].includes(evidenceType)) {
     errors.evidenceType = t('Vui lòng chọn loại minh chứng được hỗ trợ.');
   }
 
@@ -43,7 +47,7 @@ export function buildSkillEvidencePayload({ title, evidenceType, description, ev
       title: cleanTitle,
       evidenceType,
       ...(cleanDescription ? { description: cleanDescription } : {}),
-      evidenceUrl: cleanUrl,
+      ...(isFile ? { fileId: file.fileId } : { evidenceUrl: cleanUrl }),
       ...(cleanCompletedOn ? { completedOn: cleanCompletedOn } : {}),
       shareScope: 'private',
     },

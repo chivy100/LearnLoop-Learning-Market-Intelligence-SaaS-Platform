@@ -1,4 +1,4 @@
-# LearnLoop V1 — Tài liệu API (`docs/api.md`)
+# LearnLoop — Tài liệu API (`docs/api.md`)
 
 Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop. Mọi đường dẫn bắt đầu bằng `/api/v1`.
 
@@ -91,12 +91,21 @@ Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop.
 | `POST` | `/api/v1/auth/verify-email` | Public | Xác minh email qua token hash |
 | `POST` | `/api/v1/auth/verify-email/resend` | Public | Gửi lại email xác minh |
 | `POST` | `/api/v1/auth/login` | Public + Origin Guard | Đăng nhập, trả JWT + HttpOnly refresh cookie |
+| `POST` | `/api/v1/auth/login/mfa` | Public + Origin Guard | Bước hai khi `login` trả `{ mfaRequired: true, challengeToken }`: gửi `challengeToken` và `code` (mã 6 số hoặc mã khôi phục). Phiên bước hai sống 5 phút, sai 5 lần thì phải đăng nhập lại |
 | `POST` | `/api/v1/auth/refresh` | Refresh Cookie | Xoay vòng refresh token, cấp JWT mới |
 | `POST` | `/api/v1/auth/logout` | Refresh Cookie | Đăng xuất phiên hiện tại |
 | `POST` | `/api/v1/auth/logout-all` | Bearer + Cookie | Thu hồi toàn bộ phiên đăng nhập của user |
 | `POST` | `/api/v1/auth/password-reset/request` | Public | Yêu cầu đặt lại mật khẩu |
 | `POST` | `/api/v1/auth/password-reset/confirm` | Public | Xác nhận token + mật khẩu mới |
 | `GET` | `/api/v1/me/contexts` | Bearer | Danh sách không gian: cá nhân và các tổ chức đang tham gia. Tổ chức đang tạm khóa vẫn có trong danh sách với `status: suspended`, nhưng mọi request vào tổ chức đó trả `403 ORG_SUSPENDED` |
+| `GET` | `/api/v1/me/mfa` | Bearer | Trạng thái xác thực hai bước, số mã khôi phục còn lại, có bắt buộc theo vai trò không |
+| `POST` | `/api/v1/me/mfa/setup` | Bearer + mật khẩu | Tạo khóa mới cho ứng dụng xác thực |
+| `POST` | `/api/v1/me/mfa/confirm` | Bearer | Xác nhận mã đầu tiên, trả 10 mã khôi phục (chỉ một lần) |
+| `POST` | `/api/v1/me/mfa/disable` | Bearer + mật khẩu + mã | Tắt; vai trò nền tảng khi bắt buộc trả `409 MFA_REQUIRED_FOR_ROLE` |
+| `POST` | `/api/v1/me/mfa/recovery-codes` | Bearer + mật khẩu | Thay toàn bộ mã khôi phục |
+| `POST` | `/api/v1/files/:purpose` | Bearer | Tải một tệp (multipart, trường `file`). `purpose`: `avatar`, `cover`, `post_image`, `post_document`, `evidence`. Ảnh tối đa 5 MB, PDF tối đa 10 MB, mỗi người 200 MB |
+| `GET` | `/api/v1/files/:fileId` | Bearer | Nội dung tệp nếu có quyền xem; không có quyền trả `404` |
+| `DELETE` | `/api/v1/files/:fileId` | Bearer | Bỏ tệp vừa tải lên chưa dùng |
 | `GET` | `/api/v1/me/notifications` | Bearer | Thông báo của mình, mới nhất trước; `limit` 1–50 (mặc định 20), `before` là `id` cuối trang trước, `unread=true` chỉ lấy mục chưa đọc |
 | `GET` | `/api/v1/me/notifications/summary` | Bearer | Số cho chuông: `unread`, `latestUnreadId`, `feedbackUpdates` (phản hồi mình gửi có bước mới chưa xem), `casesWaiting` (phản hồi đang chờ mình xử lý, theo tổ chức) |
 | `POST` | `/api/v1/me/notifications/read` | Bearer | Đánh dấu đã đọc; trả về số cho chuông |
@@ -120,6 +129,7 @@ Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop.
 | `POST` | `/api/v1/admin/platform-role-requests/:id/decision` | `platform_admin` khác + Step-Up | `approve`, `reject`, `recuse`, hoặc `cancel` (chỉ người đề nghị). Cấp quyền cần **hai** phê duyệt; quyết định lần hai của cùng người trả `409 ALREADY_DECIDED` |
 | `POST` | `/api/v1/admin/security-incidents/:id/review` | `platform_admin` khác + Step-Up | Hậu kiểm sự cố khóa tài khoản Platform Admin (`note`) |
 | `PATCH` | `/api/v1/admin/users/:userId/status` | `platform_admin` + Step-Up | Khóa hoặc mở lại tài khoản (`active`, `suspended`), một người thực hiện. Khóa tài khoản Platform Admin tự mở một sự cố và trả `incidentCode`; `externalRef` là số phiếu bên ngoài, không bắt buộc |
+| `POST` | `/api/v1/admin/users/:userId/mfa-reset` | `platform_admin` + Step-Up | Đặt lại xác thực hai bước (`reason`) và đăng xuất mọi thiết bị; tài khoản có quyền nền tảng trả `409 MFA_RESET_NEEDS_OPERATOR` |
 | `GET` | `/api/v1/admin/users/:userId/closure-preview` | `platform_admin` | Xem trước hậu quả khi đóng tài khoản này, kèm đề nghị đang chờ nếu có |
 | `POST` | `/api/v1/admin/users/:userId/closure-requests` | `platform_admin` + Step-Up | Đề nghị đóng tài khoản (`reason`, `communityOwnerSuccessors`, `stepUpPassword`), có hiệu lực 7 ngày. `409`: `PLATFORM_ROLE_MUST_BE_REVOKED`, `LAST_ORG_ADMIN_PROTECTED` (kèm tên tổ chức), `GROUP_OWNER_SUCCESSOR_REQUIRED` (kèm tên nhóm), `CLOSURE_ALREADY_REQUESTED`, `QUORUM_UNAVAILABLE` (không có Platform Admin thứ hai) |
 | `POST` | `/api/v1/admin/account-closure-requests/:id/decision` | `platform_admin` khác + Step-Up | `approve`, `reject`, hoặc `cancel` (chỉ người đề nghị). Người đề nghị không tự xác nhận (`403 RECUSAL_REQUIRED`); mọi điều kiện được kiểm lại lúc xác nhận |
@@ -657,9 +667,11 @@ Trả về `201`:
 | GET | `/api/v1/admin/users/:userId/closure-preview` |
 | POST | `/api/v1/admin/users/:userId/closure-requests` |
 | GET | `/api/v1/admin/users/:userId/closure-successors` |
+| POST | `/api/v1/admin/users/:userId/mfa-reset` |
 | PATCH | `/api/v1/admin/users/:userId/platform-roles` |
 | PATCH | `/api/v1/admin/users/:userId/status` |
 | POST | `/api/v1/auth/login` |
+| POST | `/api/v1/auth/login/mfa` |
 | POST | `/api/v1/auth/logout` |
 | POST | `/api/v1/auth/logout-all` |
 | POST | `/api/v1/auth/password-reset/confirm` |
@@ -702,6 +714,9 @@ Trả về `201`:
 | POST | `/api/v1/community/groups/:groupId/restore` |
 | GET | `/api/v1/community/groups/mine` |
 | POST | `/api/v1/community/reports` |
+| DELETE | `/api/v1/files/:fileId` |
+| GET | `/api/v1/files/:fileId` |
+| POST | `/api/v1/files/:purpose` |
 | GET | `/api/v1/growth/career-goals` |
 | POST | `/api/v1/growth/career-goals` |
 | DELETE | `/api/v1/growth/career-goals/:goalId` |
@@ -759,6 +774,11 @@ Trả về `201`:
 | PATCH | `/api/v1/me/market/watchlists/:watchlistId` |
 | POST | `/api/v1/me/market/watchlists/:watchlistId/items` |
 | DELETE | `/api/v1/me/market/watchlists/:watchlistId/items/:itemId` |
+| GET | `/api/v1/me/mfa` |
+| POST | `/api/v1/me/mfa/confirm` |
+| POST | `/api/v1/me/mfa/disable` |
+| POST | `/api/v1/me/mfa/recovery-codes` |
+| POST | `/api/v1/me/mfa/setup` |
 | GET | `/api/v1/me/notifications` |
 | POST | `/api/v1/me/notifications/read` |
 | GET | `/api/v1/me/notifications/summary` |

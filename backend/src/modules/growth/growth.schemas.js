@@ -84,6 +84,7 @@ export const evidencePatchSchema = z.strictObject({
   evidenceType: z.enum(['github', 'portfolio', 'public_demo', 'external_document']).optional(),
   description: z.string().trim().max(1000).nullable().optional(),
   evidenceUrl: z.string().trim().min(1).max(500).optional(),
+  fileId: z.uuid().optional(),
   completedOn: date.nullable().optional(),
   archived: z.boolean().optional(),
 }).superRefine((value, context) => {

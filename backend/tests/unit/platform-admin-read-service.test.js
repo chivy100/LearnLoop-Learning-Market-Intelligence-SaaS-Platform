@@ -51,7 +51,7 @@ test('returns only approved fields and active platform roles', async () => {
     throw new Error(`Unexpected query ${sql}`);
   } });
   const result = await service.listUsers({ authContext: { userId: 4, tokenVersion: '2' }, search: 'Alex', emailVerified: true, platformRole: 'platform_admin' });
-  assert.deepEqual(result.items[0], { userPublicId: 'user-public', displayName: 'Alex', email: 'alex@example.test', emailVerified: true, status: 'active', platformRoles: ['platform_admin'], createdAt: '2026-12-01T00:00:00.000Z' });
+  assert.deepEqual(result.items[0], { userPublicId: 'user-public', displayName: 'Alex', email: 'alex@example.test', emailVerified: true, mfaEnabled: false, status: 'active', platformRoles: ['platform_admin'], createdAt: '2026-12-01T00:00:00.000Z' });
   assert.doesNotMatch(JSON.stringify(result), /password_hash|refresh_token|accessToken|journal/iu);
   assert.match(statements[0], /rf\.status = 'active'/u);
   assert.match(statements[2], /status = 'active'/u);

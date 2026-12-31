@@ -10,6 +10,7 @@ export const authApi = Object.freeze({
   verifyEmail: (token) => apiClient.post('/auth/verify-email', { token }).then(dataOf),
   resendVerification: (email) => apiClient.post('/auth/verify-email/resend', { email }).then(dataOf),
   login: (input) => apiClient.post('/auth/login', input).then(dataOf),
+  loginMfa: (input) => apiClient.post('/auth/login/mfa', input).then(dataOf),
   refresh: () => refreshInTurn(() => apiClient.post('/auth/refresh')).then(dataOf),
   logout: () => apiClient.post('/auth/logout', {}).then(dataOf),
   logoutAll: () => apiClient.post('/auth/logout-all', {}).then(dataOf),

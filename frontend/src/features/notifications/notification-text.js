@@ -75,6 +75,13 @@ function evidenceReviewed(outcome, organization) {
   return t('Minh chứng của bạn không được {organization} duyệt.', { organization });
 }
 
+function secondStepChanged(status) {
+  if (status === 'enabled') return t('Xác thực hai bước đã được bật cho tài khoản của bạn.');
+  if (status === 'recovery_used') return t('Một mã khôi phục vừa được dùng để đăng nhập. Nếu không phải bạn, hãy đổi mật khẩu ngay.');
+  if (status === 'reset') return t('Quản trị viên nền tảng đã đặt lại xác thực hai bước của bạn. Hãy bật lại.');
+  return t('Xác thực hai bước đã được tắt. Nếu không phải bạn, hãy đổi mật khẩu ngay.');
+}
+
 /** `openOrganization` switches to that workspace; `to` is an address inside the app. */
 const DESCRIBE = Object.freeze({
   ORG_MEMBER_ADDED: (item, organization) => ({ text: t('Bạn được thêm vào {organization} với vai trò: {roles}.', { organization, roles: roleNames(item.params.roles) }), openOrganization: true }),
@@ -87,6 +94,7 @@ const DESCRIBE = Object.freeze({
   ORG_REOPENED: (item, organization) => ({ text: t('{organization} đã được mở lại. Bạn dùng tiếp được như trước.', { organization }), openOrganization: true }),
   ACCOUNT_SUSPENDED: () => ({ text: t('Tài khoản của bạn đã bị tạm khóa.') }),
   ACCOUNT_REOPENED: () => ({ text: t('Tài khoản của bạn đã được mở lại.') }),
+  ACCOUNT_MFA_CHANGED: ({ params }) => ({ text: secondStepChanged(params.status), to: '/settings/account' }),
   ACCOUNT_CLOSURE_WAITING: () => ({ text: t('Có đề nghị đóng một tài khoản cần bạn xác nhận hoặc từ chối.'), to: PLATFORM_REQUESTS }),
   ACCOUNT_CLOSURE_DECIDED: ({ params }) => ({ text: closureDecided(params.status), to: PLATFORM_REQUESTS }),
   ACCOUNT_INCIDENT_WAITING: () => ({ text: t('Một tài khoản Quản trị viên nền tảng vừa bị khóa vì sự cố bảo mật và cần người khác hậu kiểm.'), to: PLATFORM_REQUESTS }),

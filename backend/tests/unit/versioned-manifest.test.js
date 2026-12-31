@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readdirSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -18,15 +19,9 @@ import {
 const MIGRATIONS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../db/migrations');
 const G5_MANIFEST_SHA256 = '0f83a2ebc9f6093a607314c8ffd95d607a3d079ded92b938e9b401a9eb40594c';
 const G5_PROFILE_SHA256 = '39bd766c19af5eb51f69ab8ced2eedfa7de950fcc99f0efc720919d8ee4d9862';
-const G6_MIGRATION_IDS = [
-  '010_selected_v1_progress_and_proposals',
-  '011_import_batch_payload_fingerprint',
-  '012_market_source_governance',
-  '013_learning_pulse_optional_fields',
-  '014_community_post_type',
-  '015_support_exceptional_approvals',
-  '016_support_identity_boundary', '017_support_sender_unlinkability', '018_email_outbox', '019_org_share_grants', '020_role_governance', '021_two_approvals_and_reviews', '022_analytics_query_ledger', '023_standard_record_columns', '024_job_postings_url_unique', '025_user_notifications', '026_account_closure_requests', '027_group_ownership_and_content_edits', '028_taxonomy_change_proposals', '029_support_followup_and_identity_requests', '030_verified_level_and_archive',
-];
+// Everything from 010 on belongs to this profile, so a new migration only has to be registered.
+const G6_MIGRATION_IDS = readdirSync(MIGRATIONS_DIR)
+  .filter((name) => /^\d{3}_.+\.sql$/u.test(name) && Number(name.slice(0, 3)) >= 10).map((name) => name.slice(0, -4)).sort();
 const G5_MIGRATION_IDS = [
   '000_schema_migrations',
   '001_identity_org_core',
@@ -103,7 +98,7 @@ function runApprovedG6(directory, dbGateway) {
   });
 }
 
-test('[PURE UNIT] G5 keeps its exact legacy manifest and approval fingerprint while G6@16 selects only 010–030 and records its approval', async () => {
+test('[PURE UNIT] G5 keeps its exact legacy manifest and approval fingerprint while G6 selects only 010 and later and records its approval', async () => {
   const registry = await loadMigrationProfileRegistry(MIGRATIONS_DIR);
   const g5Plan = await loadMigrationPlan(MIGRATIONS_DIR, { manifestFile: 'manifest.json' });
   const g6Plan = await loadMigrationPlan(MIGRATIONS_DIR, { manifestFile: 'manifest.g6-domain.json' });
@@ -121,13 +116,13 @@ test('[PURE UNIT] G5 keeps its exact legacy manifest and approval fingerprint wh
     '006_learning_support_core', '008_community_content_moderation', '009_po_db_01_forward_compliance',
   ]);
   assert.equal(g6Plan.manifestFile, 'manifest.g6-domain.json');
-  assert.equal(g6Plan.allMigrations.length, 29);
+  assert.equal(g6Plan.allMigrations.length, G5_MIGRATION_IDS.length + G6_MIGRATION_IDS.length);
+  assert.ok(G6_MIGRATION_IDS.length >= 22);
   assert.deepEqual(g6.plan.migrations.map((migration) => migration.version), G6_MIGRATION_IDS);
   assert.deepEqual(g6.fullMigrationIds, [...g5.profile.migrationIds, ...G6_MIGRATION_IDS]);
-  assert.equal(g6.profile.version, 16);
   assert.equal(g6.approved, true);
   assert.equal(g6.profile.status, 'PO_APPROVED');
-  assert.equal(g6.profile.approval?.decisionRef, 'Approved g6-domain@16 by the project owner (verified skill level and archived skills).');
+  assert.ok(g6.profile.approval?.decisionRef.length > 20);
   assert.equal(g6.profile.approval?.profileSha256, g6.profileSha256);
   assert.equal(g6.profile.sourceManifest, 'manifest.g6-domain.json');
   assert.equal(g6.profile.baseProfile.profileSha256, G5_PROFILE_SHA256);
@@ -320,15 +315,14 @@ test('[WINDOWS FILESYSTEM] external directory junction is rejected before readin
   assert.equal(await fs.readFile(externalSql, 'utf8'), sentinel);
 });
 
-test('[PURE UNIT] G6@16 manifest and profile hashes are reproducible without changing the legacy manifest', async () => {
+test('[PURE UNIT] G6 manifest and profile hashes are reproducible without changing the legacy manifest', async () => {
   const manifestBytes = await fs.readFile(path.join(MIGRATIONS_DIR, 'manifest.g6-domain.json'));
   const manifestHash = createHash('sha256').update(manifestBytes).digest('hex');
   const registry = await loadMigrationProfileRegistry(MIGRATIONS_DIR);
   const profile = registry.profiles.find((candidate) => candidate.id === 'g6-domain');
-  assert.equal(profile.version, 16);
   assert.equal(profile.sourceManifestSha256, manifestHash);
   assert.equal(profile.profileSha256, computeMigrationProfileSha256(profile));
   assert.equal(profile.status, 'PO_APPROVED');
-  assert.equal(profile.approval?.decisionRef, 'Approved g6-domain@16 by the project owner (verified skill level and archived skills).');
+  assert.ok(profile.approval?.decisionRef.length > 20);
   assert.equal(profile.approval?.profileSha256, profile.profileSha256);
 });

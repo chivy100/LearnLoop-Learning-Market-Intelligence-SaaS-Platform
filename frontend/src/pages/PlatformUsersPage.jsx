@@ -18,6 +18,7 @@ import { ROLE_GRANT_LABELS } from '../components/ui/code-labels.js';
 import PageHeader from '../components/ui/page-header.jsx';
 import ClosureRequestPanel from '../features/platform/ClosureRequestPanel.jsx';
 import PlatformGovernance from '../features/platform/PlatformGovernance.jsx';
+import ResetMfaPanel from '../features/platform/ResetMfaPanel.jsx';
 import Toast from '../components/ui/toast.jsx';
 import ActionDialog from '../features/community/ActionDialog.jsx';
 
@@ -265,6 +266,8 @@ export default function PlatformUsersPage() {
           ) : (
             <p className="text-sm text-muted">{selectedUser.status === 'pending_verification' ? t('Tài khoản chưa xác minh email nên chưa khóa hay đóng được.') : t('Tài khoản đã đóng nên không còn thao tác nào.')}</p>
           )}
+
+          {!isSelf && selectedUser.mfaEnabled && selectedUser.platformRoles.length === 0 && <ResetMfaPanel user={selectedUser} />}
 
           {hasModeratorRole && (
           <div className="rounded-xl border border-hairline bg-surface p-4">

@@ -6,6 +6,7 @@ import SkipLink from './SkipLink.jsx';
 import BrandLogo from './BrandLogo.jsx';
 import ContextSwitcher from './ContextSwitcher.jsx';
 import CanonicalErrorAlert from './CanonicalErrorAlert.jsx';
+import StatusNotice from './ui/status-notice.jsx';
 import RenderErrorBoundary from './RenderErrorBoundary.js';
 import Button from './ui/button.jsx';
 import ThemeSwitcher from './ui/theme-switcher.jsx';
@@ -492,6 +493,11 @@ function Shell() {
         <main id="noi-dung" tabIndex={-1} className="app-content">
           {message && <p className="notice mb-4" role="status">{message}</p>}
           <CanonicalErrorAlert error={error} />
+          {location.pathname.startsWith('/platform-admin') && user?.mfaEnabled === false && (
+            <StatusNotice variant="warning" className="mb-4">
+              {t('Tài khoản quản trị cần xác thực hai bước.')} <Link to="/settings/account#two-step">{t('Bật ngay')}</Link>
+            </StatusNotice>
+          )}
           <div id="ll-onboarding-hint-slot" className="mb-4 empty:hidden" />
           <RenderErrorBoundary region={t('nội dung không gian làm việc')} resetKey={location.pathname}>
             <Outlet />

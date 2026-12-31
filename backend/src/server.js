@@ -168,7 +168,7 @@ export function createServerRuntime({
     return shutdownPromise;
   }
 
-  return Object.freeze({ config, logger, logFormat, app, server, shutdown, isReady: () => ready, startMailDispatch: appRuntime.startMailDispatch });
+  return Object.freeze({ config, logger, logFormat, app, server, shutdown, isReady: () => ready, startMailDispatch: appRuntime.startMailDispatch, startMaintenance: appRuntime.startMaintenance });
 }
 
 export async function startHttpServer({
@@ -199,6 +199,7 @@ export async function startHttpServer({
     clearTimer,
   });
   await runtime.startMailDispatch();
+  await runtime.startMaintenance();
   const targetPort = listenPort ?? runtime.config.PORT;
   await new Promise((resolve, reject) => {
     runtime.server.once('error', reject);

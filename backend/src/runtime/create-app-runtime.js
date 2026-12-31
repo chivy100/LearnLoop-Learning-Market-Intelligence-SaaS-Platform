@@ -1,4 +1,15 @@
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
 import { createDbGateway } from '../db/gateway.js';
+import { createMaintenanceRunner } from './maintenance-runner.js';
+import { mayReviewerOpenEvidenceFile } from '../modules/growth/evidence-file.policy.js';
+import { createFileRouter } from '../modules/files/file.routes.js';
+import { createClamAvScanner } from '../modules/files/file-scanner.js';
+import { createFileService } from '../modules/files/file.service.js';
+import { createLocalFileStorage } from '../modules/files/file-storage.js';
+import { createMfaRouter } from '../modules/identity/mfa/mfa.routes.js';
+import { createMfaService } from '../modules/identity/mfa/mfa.service.js';
+import { createSecretBox } from '../modules/identity/mfa/totp.js';
 import { createDisabledMailer, createInMemoryTestMailer } from '../infra/mailer.port.js';
 import { createFileSinkMailer, createMailpitMailer, createSmtpMailer } from '../infra/mail-transports.js';
 import { createMailDispatcher } from '../modules/identity/mail-dispatcher.js';
@@ -94,6 +105,8 @@ import {
   createOnboardingRouter,
 } from '../modules/onboarding/onboarding.routes.js';
 
+const PROJECT_ROOT = fileURLToPath(new URL('../../../', import.meta.url));
+
 function resolveServerMailer({ config, logger, mailer }) {
   if (mailer) return mailer;
   if (config.MAIL_TRANSPORT_MODE === 'disabled') {
@@ -149,10 +162,30 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
     previousKeyValidUntilUtc: config.JWT_PREVIOUS_KEY_VALID_UNTIL,
     now,
   });
-  const authenticateMiddleware = createAuthenticateMiddleware({ jwtService, authRepository, now });
+  const authenticateMiddleware = createAuthenticateMiddleware({ jwtService, authRepository, platformMfaRequired: config.PLATFORM_MFA_MODE === 'required', now });
   const rateLimiters = createAuthRateLimiters({ now });
   const rl4RateLimiters = createRl4RateLimiters({ now });
   const aiRateLimiters = createAiRateLimiters({ now });
+  const mfaService = createMfaService({
+    dbGateway,
+    auditWriter,
+    secretBox: createSecretBox({ key: config.MFA_ENCRYPTION_KEY, fallbackSecret: config.SUPPORT_SENDER_REF_KEY ?? config.JWT_SIGNING_SECRET }),
+    enforcement: config.PLATFORM_MFA_MODE,
+    now,
+  });
+  const mfaRouter = createMfaRouter({ mfaService, authenticateMiddleware, rateLimiters, now });
+  // A relative folder is read from the project folder, wherever the server was started.
+  const fileService = createFileService({
+    dbGateway,
+    storage: createLocalFileStorage({ directory: path.resolve(PROJECT_ROOT, config.FILE_STORAGE_DIR ?? 'storage') }),
+    scanner: config.FILE_SCAN_MODE === 'clamav' ? createClamAvScanner({ host: config.CLAMAV_HOST, port: config.CLAMAV_PORT }) : null,
+    acceptUnscanned: config.FILE_SCAN_MODE === 'accept_unscanned',
+    logger,
+    now,
+  });
+  fileService.allow('evidence', mayReviewerOpenEvidenceFile);
+  const maintenance = createMaintenanceRunner({ logger, tasks: { files: () => fileService.purge() } });
+  const fileRouter = createFileRouter({ fileService, authenticateMiddleware, rateLimiters, now });
   const authService = createAuthService({
     config,
     authRepository,
@@ -160,6 +193,7 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
     mailer: resolvedMailer,
     outbox: mailOutbox,
     dispatcher: mailDispatcher,
+    mfaService,
     logger,
     now,
   });
@@ -197,9 +231,10 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
   });
   const orgAssignmentService = createOrgAssignmentService({ dbGateway, coordinator, auditWriter });
   const accountLifecycleService = createAccountLifecycleService({ coordinator });
-  const evidenceService = createEvidenceService({ dbGateway });
+  const evidenceService = createEvidenceService({ dbGateway, fileService });
   const personalGrowthService = createPersonalGrowthService({
     dbGateway,
+    fileService,
     coordinator,
     auditWriter,
     aiUc03Enabled: config.AI_UC_03_ENABLED === true,
@@ -367,8 +402,8 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
       now,
     });
   const communityService = createCommunityService({ dbGateway, coordinator, auditWriter });
-  const communityRouter = createCommunityRouter({ communityService, authenticateMiddleware, now });
-  const platformModerationRouter = createPlatformModerationRouter({ communityService, authenticateMiddleware, now });
+  const communityRouter = createCommunityRouter({ communityService, authenticateMiddleware, rateLimiters, now });
+  const platformModerationRouter = createPlatformModerationRouter({ communityService, authenticateMiddleware, rateLimiters, now });
   const learningPulseService = createLearningPulseService({
     coordinator,
     repository: createLearningPulseRepository(),
@@ -484,7 +519,9 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
     registerRoutes(app) {
       app.use('/api/v1/auth', authRouter);
       app.use('/api/v1/me/notifications', notificationRouter);
+      app.use('/api/v1/me/mfa', mfaRouter);
       app.use('/api/v1/me', meContextsRouter);
+      app.use('/api/v1/files', fileRouter);
       app.use('/api/v1/orgs', router);
       app.use('/api/v1/admin/market/data-sources', marketSourceRouter);
       app.use('/api/v1/admin/market/import-batches', marketImportBatchRouter);
@@ -523,6 +560,11 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
     },
     /** Starts sending queued email; refuses to start when the queue table is missing. */
     checkDatabase: () => dbGateway.withConnection((conn) => conn.query('SELECT 1')),
+    /** Checks the file folder and starts the regular clean-up. */
+    async startMaintenance() {
+      await fileService.checkStorage();
+      maintenance.start();
+    },
     async startMailDispatch() {
       if (!mailDispatcher) return;
       await mailOutbox.assertReady();
@@ -531,6 +573,7 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
     close() {
       if (!closePromise) {
         closePromise = (async () => {
+          await maintenance.stop();
           await mailDispatcher?.stop();
           localOllamaClient?.close();
           await rateLimiters.shutdown();

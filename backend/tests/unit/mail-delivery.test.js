@@ -148,7 +148,7 @@ test('configuration: sinks are refused when deployed, SMTP needs sender and publ
     MYSQL_SSL_CA: 'ca.pem', MYSQL_TLS_SERVER_NAME: 'db.local', JWT_SIGNING_SECRET: Buffer.alloc(32, 7).toString('base64url'),
   };
   const errorsFor = (over) => { try { parseEnv({ ...base, ...over }); return ''; } catch (error) { return error.message; } };
-  const deployed = { NODE_ENV: 'production', APP_ENV: 'production', COOKIE_SECURE: 'true', CORS_ALLOWED_ORIGINS: 'https://app.example.com' };
+  const deployed = { NODE_ENV: 'production', APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required', COOKIE_SECURE: 'true', CORS_ALLOWED_ORIGINS: 'https://app.example.com' };
   const smtp = { MAIL_TRANSPORT_MODE: 'smtp', SMTP_HOST: 'smtp.example.com', MAIL_FROM_ADDRESS: 'no-reply@example.com', PUBLIC_APP_URL: 'https://app.example.com' };
   for (const mode of ['file_sink', 'console_mock']) assert.match(errorsFor({ ...deployed, MAIL_TRANSPORT_MODE: mode }), new RegExp(`${mode} mailer is forbidden`));
   assert.match(errorsFor({ MAIL_TRANSPORT_MODE: 'file_sink' }), /MAIL_SINK_DIR is required/);

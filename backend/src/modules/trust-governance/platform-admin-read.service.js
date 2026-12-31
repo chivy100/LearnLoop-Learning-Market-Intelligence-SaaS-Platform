@@ -112,6 +112,7 @@ export function createPlatformAdminReadService({ coordinator, repository = creat
             displayName: row.displayName,
             email: row.email,
             emailVerified: Boolean(row.emailVerified),
+            mfaEnabled: Number(row.mfaEnabled) === 1,
             status: row.status,
             platformRoles: (rolesByUser.get(String(row.id)) ?? []).filter((role) => role !== 'learner'),
             createdAt: row.createdAt,

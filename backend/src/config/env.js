@@ -143,6 +143,15 @@ export const envSchema = z
     JWT_PREVIOUS_KEY_ID: z.preprocess(parseOptionalString, z.string().min(1).max(64).optional()),
     JWT_PREVIOUS_SIGNING_SECRET: z.preprocess(parseOptionalString, z.string().optional()),
     JWT_PREVIOUS_KEY_VALID_UNTIL: z.preprocess(parseOptionalString, z.string().optional()),
+    // Encrypts authenticator secrets. Optional outside production, where a key derived from the others is used.
+    MFA_ENCRYPTION_KEY: z.preprocess(parseOptionalString, z.string().refine(isValidBase64Url32ByteKey, 'MFA_ENCRYPTION_KEY must be a 43-char Base64URL encoding of 32 random bytes').optional()),
+    PLATFORM_MFA_MODE: z.enum(['optional', 'required']).default('optional'),
+
+    FILE_STORAGE_DIR: z.string().trim().min(1).default('storage'),
+    // none: a PDF stays visible to its uploader only. accept_unscanned: for development and demos.
+    FILE_SCAN_MODE: z.enum(['none', 'clamav', 'accept_unscanned']).default('none'),
+    CLAMAV_HOST: z.string().trim().min(1).max(253).default('127.0.0.1'),
+    CLAMAV_PORT: z.coerce.number().int().min(1).max(65535).default(3310),
     COOKIE_SECURE: z.union([z.boolean(), z.string()]).optional().transform(parseOptionalStrictBoolean),
 
     MAIL_TRANSPORT_MODE: z.enum(['disabled', 'console_mock', 'file_sink', 'mailpit', 'smtp']).default('disabled'),
@@ -366,6 +375,10 @@ export const envSchema = z
           message: 'Placeholder JWT signing secret is forbidden in staging or production',
         });
       }
+      const refuse = (field, message) => ctx.addIssue({ code: 'custom', path: [field], message });
+      if (!cfg.MFA_ENCRYPTION_KEY) refuse('MFA_ENCRYPTION_KEY', 'MFA_ENCRYPTION_KEY is required in staging and production');
+      if (cfg.PLATFORM_MFA_MODE !== 'required') refuse('PLATFORM_MFA_MODE', 'PLATFORM_MFA_MODE must be "required" in staging and production');
+      if (cfg.FILE_SCAN_MODE === 'accept_unscanned') refuse('FILE_SCAN_MODE', 'FILE_SCAN_MODE=accept_unscanned is forbidden in staging and production');
       if (['console_mock', 'file_sink', 'mailpit'].includes(cfg.MAIL_TRANSPORT_MODE)) {
         ctx.addIssue({
           code: 'custom',

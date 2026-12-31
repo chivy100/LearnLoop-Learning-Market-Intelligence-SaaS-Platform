@@ -149,7 +149,9 @@ export function createAuthRepository({ dbGateway, auditWriter, logger = null }) 
   async function findLiveAuthContextByPublicIdAndFamily({ userPublicId, tokenFamilyId }) {
     return dbGateway.withConnection(async (conn) => {
       const [userRows] = await conn.execute(
-        'SELECT id, public_id, status, CAST(token_version AS CHAR) AS token_version FROM users WHERE public_id = ? LIMIT 1',
+        `SELECT id, public_id, status, CAST(token_version AS CHAR) AS token_version,
+                EXISTS (SELECT 1 FROM user_mfa_factors f WHERE f.user_id = users.id AND f.status = 'active') AS mfa_enabled
+         FROM users WHERE public_id = ? LIMIT 1`,
         [userPublicId],
       );
       if (!userRows || userRows.length === 0) {
@@ -197,6 +199,7 @@ export function createAuthRepository({ dbGateway, auditWriter, logger = null }) 
           status: userRow.status,
           tokenVersion: normalizeTokenVersionDecimal(userRow.token_version),
           platformRoles: roleRows.map((row) => row.role_code),
+          mfaEnabled: Number(userRow.mfa_enabled) === 1,
         },
         family:
           sessionRows.length > 0
@@ -1563,7 +1566,8 @@ export function createAuthRepository({ dbGateway, auditWriter, logger = null }) 
   async function getLiveUserContextsByPublicId(userPublicId) {
     return dbGateway.withConnection(async (conn) => {
       const [userRows] = await conn.execute(
-        `SELECT id, public_id, email_normalized, display_name, status, CAST(token_version AS CHAR) AS token_version
+        `SELECT id, public_id, email_normalized, display_name, status, CAST(token_version AS CHAR) AS token_version,
+                EXISTS (SELECT 1 FROM user_mfa_factors f WHERE f.user_id = users.id AND f.status = 'active') AS mfa_enabled
          FROM users
          WHERE public_id = ?
          LIMIT 1`,
@@ -1585,6 +1589,7 @@ export function createAuthRepository({ dbGateway, auditWriter, logger = null }) 
           email: user.email_normalized,
           displayName: user.display_name,
           status: user.status,
+          mfaEnabled: Number(user.mfa_enabled) === 1,
         },
         platformRoles,
         orgContexts,

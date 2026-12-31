@@ -213,6 +213,9 @@ function makeSeedOrgs() {
   ];
 }
 
+const mockFiles = new Map();
+const mockFileContents = new Map();
+
 export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = null } = {}) {
   const mockNotifications = [
     { id: '2', event: 'GROUP_COMMENT_RECEIVED', params: { groupId: 'mock-group-1', groupName: 'Sample Study Group', target: 'post' }, organization: null, createdAt: '2026-12-21T09:30:00.000Z', read: false },
@@ -917,6 +920,7 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
       title: ev.title,
       evidenceType: ev.evidenceType,
       evidenceUrl: ev.evidenceUrl,
+      file: ev.file ?? null,
       description: ev.description,
       completedOn: ev.completedOn,
       reviewStatus: ev.reviewStatus,
@@ -1056,6 +1060,26 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
       orgAdmin = false;
       platformAdmin = false;
       return response(config, 200, { loggedOutAll: true });
+    }
+    if (method === 'get' && path === '/me/mfa') {
+      if (!authenticated) return fail(axios, config, 401, 'UNAUTHORIZED', 'Mock session is not authenticated.');
+      return response(config, 200, { enabled: false, enabledAt: null, recoveryCodesLeft: 0, required: false });
+    }
+    const fileUpload = /^\/files\/([a-z_]+)$/u.exec(path);
+    if (method === 'post' && fileUpload) {
+      if (!authenticated) return fail(axios, config, 401, 'UNAUTHORIZED', 'Mock session is not authenticated.');
+      const sent = config.data?.get?.('file');
+      if (!sent) return fail(axios, config, 422, 'FILE_REQUIRED', 'Choose a file.');
+      const file = { fileId: `mock-file-${mockFiles.size + 1}`, name: sent.name, mediaType: sent.type, byteSize: sent.size, width: null, height: null, scanStatus: 'not_scanned' };
+      mockFiles.set(file.fileId, file);
+      mockFileContents.set(file.fileId, sent);
+      return response(config, 201, file);
+    }
+    const fileRead = /^\/files\/([^/]+)$/u.exec(path);
+    if (method === 'get' && fileRead) {
+      const content = mockFileContents.get(decodeURIComponent(fileRead[1]));
+      if (!authenticated || !content) return fail(axios, config, 404, 'RESOURCE_NOT_FOUND', 'File was not found.');
+      return { data: content, status: 200, statusText: 'OK', headers: {}, config };
     }
     if (method === 'get' && path === '/me/contexts') {
       if (!authenticated) return fail(axios, config, 401, 'UNAUTHORIZED', 'Mock session is not authenticated.');
@@ -2410,8 +2434,9 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
       }
       if (method === 'post') {
         const title = String(body?.title ?? '').trim();
-        const safeUrl = validateSafeMockHttpUrl(body?.evidenceUrl);
-        if (!title || !safeUrl) {
+        const file = body?.evidenceType === 'uploaded_file' ? mockFiles.get(body.fileId) ?? null : null;
+        const safeUrl = file ? null : validateSafeMockHttpUrl(body?.evidenceUrl);
+        if (!title || (!safeUrl && !file)) {
           return fail(axios, config, 422, 'VALIDATION_ERROR', 'Provide a title and a valid HTTP/HTTPS URL without embedded credentials.');
         }
         const created = {
@@ -2421,8 +2446,9 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
           ownerDisplayName: currentUser.displayName,
           skillName: skill.skillName,
           title,
-          evidenceType: ['github', 'portfolio', 'public_demo', 'external_document'].includes(body?.evidenceType) ? body.evidenceType : 'github',
+          evidenceType: file ? 'uploaded_file' : ['github', 'portfolio', 'public_demo', 'external_document'].includes(body?.evidenceType) ? body.evidenceType : 'github',
           evidenceUrl: safeUrl,
+          file,
           description: typeof body?.description === 'string' && body.description.trim() ? body.description.trim() : null,
           completedOn: body?.completedOn || null,
           reviewStatus: 'unreviewed',
@@ -2477,6 +2503,7 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
           if (!title) return fail(axios, config, 422, 'VALIDATION_ERROR', 'Evidence title is required.');
           ev.title = title;
         }
+        if (body?.fileId && ev.file) ev.file = mockFiles.get(body.fileId) ?? ev.file;
         if (Object.hasOwn(body ?? {}, 'evidenceUrl')) {
           const safeUrl = validateSafeMockHttpUrl(body.evidenceUrl);
           if (!safeUrl) return fail(axios, config, 422, 'VALIDATION_ERROR', 'Provide a valid HTTP/HTTPS URL without embedded credentials.');

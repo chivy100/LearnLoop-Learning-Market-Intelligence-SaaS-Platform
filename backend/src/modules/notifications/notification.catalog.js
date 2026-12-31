@@ -18,6 +18,7 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   // The person's own account, and what waits for a second Platform Admin.
   ACCOUNT_SUSPENDED: event(),
   ACCOUNT_REOPENED: event(),
+  ACCOUNT_MFA_CHANGED: event(['status']),
   ACCOUNT_CLOSURE_WAITING: event([], { once: true }),
   ACCOUNT_CLOSURE_DECIDED: event(['status']),
   ACCOUNT_INCIDENT_WAITING: event([], { once: true }),

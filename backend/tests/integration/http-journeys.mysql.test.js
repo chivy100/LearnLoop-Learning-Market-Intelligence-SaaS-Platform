@@ -4,89 +4,11 @@
  * delivery of email are set up by the test.
  */
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
-import http from 'node:http';
 import test from 'node:test';
-import { parseEnv } from '../../src/config/env.js';
-import { createDbGateway } from '../../src/db/gateway.js';
-import { createServerRuntime } from '../../src/server.js';
+import { integrationOptions, startJourney } from '../helpers/http-journey.js';
 
-const optedIn = process.env.LEARNLOOP_MYSQL_INTEGRATION === '1';
-const run = randomUUID().slice(0, 8);
-const PASSWORD = `Journey ${randomUUID()}`;
-const ORIGIN = 'http://127.0.0.1:5173';
-
-test('[GATED MYSQL INTEGRATION] main journeys over HTTP', {
-  timeout: 120_000,
-  skip: optedIn ? false : 'Requires explicit LEARNLOOP_MYSQL_INTEGRATION=1; default suite never connects to MySQL',
-}, async (t) => {
-  assert.equal(process.env.LEARNLOOP_MYSQL_INTEGRATION_CONFIRM, 'learnloop_test');
-  const rawEnv = { ...process.env, CORS_ALLOWED_ORIGINS: `http://localhost:5173,${ORIGIN}`, PORT: '1', LOG_LEVEL: 'error' };
-  const config = parseEnv(rawEnv);
-  assert.equal(config.MYSQL_DATABASE, 'learnloop_test');
-  assert.ok(![3307, 3308].includes(config.MYSQL_PORT));
-
-  const mails = [];
-  const collect = (kind) => async (payload) => { mails.push({ kind, ...payload }); return { accepted: true, mode: 'test' }; };
-  const runtime = createServerRuntime({ rawEnv, mailer: { mode: 'test', sendVerificationEmail: collect('verify'), sendPasswordResetEmail: collect('reset'), sendPasswordChangedEmail: collect('changed') } });
-  await new Promise((resolve) => { runtime.server.listen(0, '127.0.0.1', resolve); });
-  const { port } = runtime.server.address();
-  const db = createDbGateway({ config });
-  t.after(async () => { await db.close(); await runtime.shutdown(); });
-
-  let nextAddress = 10;
-  /** Each person has an address of their own, as real visitors do, so the per-address limits stay as configured. */
-  function person(label) {
-    return { label, email: `${label}-${run}@example.invalid`, address: `127.0.0.${nextAddress++}`, cookie: null, token: null };
-  }
-  function call(who, method, path, body, { status = null, headers = {} } = {}) {
-    const multipart = body instanceof FormData;
-    return (async () => {
-      const encoded = multipart ? new Response(body) : null;
-      const data = multipart ? Buffer.from(await encoded.arrayBuffer()) : body === undefined ? null : Buffer.from(JSON.stringify(body));
-      const answer = await new Promise((resolve, reject) => {
-        const request = http.request({
-          host: '127.0.0.1', port, method, path: `/api/v1${path}`, localAddress: who.address,
-          headers: {
-            origin: ORIGIN, 'x-csrf-protection': '1',
-            ...(data ? { 'content-type': multipart ? encoded.headers.get('content-type') : 'application/json', 'content-length': data.length } : {}),
-            ...(who.token ? { authorization: `Bearer ${who.token}` } : {}), ...(who.cookie ? { cookie: who.cookie } : {}), ...headers,
-          },
-        }, (response) => {
-          const chunks = [];
-          response.on('data', (chunk) => chunks.push(chunk));
-          response.on('end', () => resolve({ status: response.statusCode, headers: response.headers, text: Buffer.concat(chunks).toString('utf8') }));
-        });
-        request.on('error', reject);
-        request.end(data ?? undefined);
-      });
-      const cookie = answer.headers['set-cookie']?.[0]?.split(';')[0];
-      if (cookie) who.cookie = cookie;
-      const json = answer.text ? JSON.parse(answer.text) : null;
-      const expected = status ?? [200, 201, 202, 204];
-      assert.ok([expected].flat().includes(answer.status), `${who.label}: ${method} ${path} answered ${answer.status}, expected ${expected}: ${answer.text.slice(0, 500)}`);
-      return answer.status < 400 ? json?.data : json?.error;
-    })();
-  }
-  const get = (who, path, options) => call(who, 'GET', path, undefined, options);
-  const post = (who, path, body = {}, options = {}) => call(who, 'POST', path, body, options);
-  const patch = (who, path, body, options) => call(who, 'PATCH', path, body, options);
-  const items = (data) => data?.items ?? data;
-  const mailFor = (kind, who) => mails.findLast((mail) => mail.kind === kind && mail.toEmail === who.email);
-
-  async function login(who, password = PASSWORD) {
-    const data = await post(who, '/auth/login', { email: who.email, password });
-    who.token = data.accessToken;
-    who.publicId = data.user.publicId;
-    return data;
-  }
-  async function join(label) {
-    const who = person(label);
-    await post(who, '/auth/register', { email: who.email, password: PASSWORD, displayName: label });
-    await post(who, '/auth/verify-email', { token: mailFor('verify', who).oneTimeToken });
-    await login(who);
-    return who;
-  }
+test('[GATED MYSQL INTEGRATION] main journeys over HTTP', integrationOptions, async (t) => {
+  const { run, PASSWORD, db, person, call, get, post, patch, items, mailFor, login, join } = await startJourney(t);
 
   const guest = person('guest');
   let admin; let secondAdmin; let orgAdmin; let teacher; let learner; let orgId; let cohortId; let sourceId; let skill; let role;

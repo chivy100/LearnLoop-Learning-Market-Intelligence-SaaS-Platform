@@ -10,10 +10,11 @@ import { safeInternalDestination } from '../auth/safe-destination.js';
 import Button from '../components/ui/button.jsx';
 import Input from '../components/ui/input.jsx';
 import { Card } from '../components/ui/card.jsx';
+import MfaCodeInput, { isCompleteCode } from '../features/account/MfaCodeInput.jsx';
 import { t } from '../i18n/locale.js';
 
 export default function LoginPage() {
-  const { login, status, message, retrySessionRecovery } = useAuth();
+  const { login, loginMfa, status, message, retrySessionRecovery } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [email, setEmail] = useState('');
@@ -23,6 +24,9 @@ export default function LoginPage() {
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
   const submitting = useRef(false);
+  const [challenge, setChallenge] = useState(null);
+  const [code, setCode] = useState('');
+  const [recovery, setRecovery] = useState(false);
 
   if (status === 'authenticated') return <Navigate to="/app" replace />;
   if (status === 'suspended') return <Navigate to="/account-suspended" replace />;
@@ -42,7 +46,8 @@ export default function LoginPage() {
     submitting.current = true;
     setBusy(true);
     try {
-      await login({ email: email.trim(), password });
+      const result = await login({ email: email.trim(), password });
+      if (result.mfaRequired) { setChallenge(result.challengeToken); setPassword(''); setCode(''); return; }
       const destination = safeInternalDestination(location.state?.from);
       navigate(destination, { replace: true });
     } catch (submitError) {
@@ -55,6 +60,51 @@ export default function LoginPage() {
       submitting.current = false;
       setBusy(false);
     }
+  }
+
+  function startAgain(nextError = null) {
+    setChallenge(null);
+    setCode('');
+    setRecovery(false);
+    setError(nextError);
+  }
+
+  async function handleCode(event) {
+    event.preventDefault();
+    if (submitting.current || !isCompleteCode(code, recovery)) return;
+    submitting.current = true;
+    setBusy(true);
+    setError(null);
+    try {
+      await loginMfa({ challengeToken: challenge, code: recovery ? code.trim() : code.replace(/\s/gu, '') });
+      navigate(safeInternalDestination(location.state?.from), { replace: true });
+    } catch (submitError) {
+      if (submitError?.response?.data?.error?.code === 'MFA_CHALLENGE_EXPIRED') startAgain(submitError);
+      else { setError(submitError); setCode(''); }
+    } finally {
+      submitting.current = false;
+      setBusy(false);
+    }
+  }
+
+  if (challenge) {
+    return (
+      <Card className="auth-card" aria-labelledby="login-code-title">
+        <p className="eyebrow">{t('Xác thực hai bước')}</p>
+        <h1 id="login-code-title" className="font-editorial">{t('Nhập mã xác thực')}</h1>
+        <p className="muted-copy text-sm">{recovery ? t('Nhập một trong các mã khôi phục bạn đã lưu. Mỗi mã chỉ dùng được một lần.') : t('Mở ứng dụng xác thực trên điện thoại và nhập mã của LearnLoop.')}</p>
+        <CanonicalErrorAlert error={error} />
+        <form onSubmit={handleCode} noValidate aria-busy={busy}>
+          <MfaCodeInput key={String(recovery)} id="login-code" value={code} onChange={(value) => { setCode(value); setError(null); }} recovery={recovery} disabled={busy} autoFocus />
+          <Button type="submit" disabled={busy || !isCompleteCode(code, recovery)} className="button-wide">{busy ? t('Đang kiểm tra…') : t('Đăng nhập')}</Button>
+        </form>
+        <div className="auth-links">
+          <button type="button" className="text-button" onClick={() => { setRecovery((value) => !value); setCode(''); setError(null); }}>{recovery ? t('Dùng ứng dụng xác thực') : t('Dùng mã khôi phục')}</button>
+          <button type="button" className="text-button" onClick={() => startAgain()}>{t('Đăng nhập lại từ đầu')}</button>
+        </div>
+        <p className="fine-print">{t('Mất cả điện thoại và mã khôi phục? Hãy liên hệ quản trị viên nền tảng.')}</p>
+      </Card>
+    );
   }
 
   return (

@@ -1,0 +1,37 @@
+# LearnLoop V2: quyết định sản phẩm và kỹ thuật
+
+Chủ dự án giao xây dựng V2 theo các phương án dưới đây và sẽ xem lại từng mục. Mỗi mục ghi điều đã chọn, lý do và cách đổi nếu muốn chọn khác.
+
+## Quyết định sản phẩm
+
+| Mã | Đã chọn | Lý do | Đổi lại thì cần làm gì |
+|---|---|---|---|
+| Q1 | V2 kế thừa mã và lịch sử của V1 trong repo riêng | Giữ V1 nguyên vẹn, không viết lại phần đã chạy tốt | Không cần |
+| Q2 | V1 chỉ nhận bản sửa lỗi nghiêm trọng | Tránh phát triển song song hai bản | Không cần |
+| Q3 | Làm bài đánh giá trước, tài liệu học để sau | Đánh giá là phần còn thiếu trong chuỗi học, luyện, chấm, kết quả | Thêm module tài liệu học, bài giao trỏ tới tài liệu |
+| Q4 | Nhận ảnh JPEG, PNG, WebP tới 5 MB và PDF tới 10 MB | Đủ cho ảnh đại diện, bài viết, minh chứng, bài nộp; ít rủi ro | Sửa `FILE_LIMITS`, `FILE_PURPOSES` trong `file-inspection.js` |
+| Q5 | Giảng viên tạo và giao cho lớp mình; Quản trị tổ chức giao toàn tổ chức; người chấm là Giảng viên của lớp hoặc Cố vấn được chỉ định | Đúng ranh giới quyền V1 | Sửa chính sách của module đánh giá |
+| Q6 | Chỉ bài được giao và có người chấm mới cho trạng thái "đã đánh giá"; "đã xác minh" vẫn cần duyệt minh chứng | Bài tự luyện không đủ tin cậy để xác nhận trình độ | Sửa bước ghi kết quả khi trả bài |
+| Q7 | Xác thực hai bước bằng ứng dụng, bắt buộc với quyền nền tảng ở môi trường chính thức; không dùng SMS | An toàn hơn SMS và không mất phí | Biến `PLATFORM_MFA_MODE` |
+| Q8 | Hạn mức chỗ, dung lượng và lượt AI do Quản trị nền tảng đặt tay; chưa có thanh toán | Chưa có mức giá và điều khoản được duyệt | Thêm module thanh toán gọi cùng phần hạn mức |
+| Q9 | Bài viết dùng định dạng giới hạn, ảnh, PDF, nháp, thẻ, dấu trang; không điểm thưởng, xếp hạng, nhắn riêng | Giữ cộng đồng tập trung vào học | Từng phần độc lập |
+| Q10 | Một máy chủ, một tiến trình; mục tiêu mất tối đa 24 giờ dữ liệu và khôi phục trong 4 giờ | Đủ cho giai đoạn đầu, chi phí thấp | Xem mục "Khi cần nhiều tiến trình" |
+| Q11 | Thời hạn lưu tạm: tổ chức đã đóng 90 ngày, bài làm 24 tháng, tệp không dùng 30 ngày, nhật ký bảo mật 12 tháng; tuổi tối thiểu 16 | Cần có con số để hệ thống chạy; **chưa phải tư vấn pháp lý** | Người có chuyên môn pháp lý xác nhận trước khi mở cho người dùng thật |
+
+## Quyết định kỹ thuật
+
+### Lưu tệp
+
+Tệp nằm trong thư mục riêng ngoài thư mục web (`FILE_STORAGE_DIR`), qua một lớp trung gian gồm bốn thao tác ghi, mở, xóa, kiểm tra. Muốn chuyển sang dịch vụ lưu trữ đám mây chỉ cần viết lại lớp đó. Nội dung được nhận dạng bằng các byte đầu, không tin tên hay kiểu do trình duyệt khai. Ảnh được mã hóa lại sang WebP nên mất dữ liệu vị trí và mọi phần ẩn; PDF chỉ cho tải xuống. Mọi lượt đọc đều kiểm tra quyền.
+
+### Xác thực hai bước
+
+Mã theo chuẩn TOTP, khóa bí mật được mã hóa bằng `MFA_ENCRYPTION_KEY`, mỗi mã dùng một lần. Có 10 mã khôi phục, chỉ lưu dạng băm. Quản trị nền tảng đặt lại được cho người dùng thường; tài khoản có quyền nền tảng chỉ người vận hành máy chủ đặt lại bằng `npm run mfa:reset --prefix backend`. Đổi `MFA_ENCRYPTION_KEY` làm mọi khóa cũ mất hiệu lực.
+
+### Việc chạy nền
+
+Dọn tệp không dùng, nhắc hạn và các việc định kỳ chạy trong tiến trình máy chủ, mỗi việc lấy khóa trong MySQL trước khi chạy. Không thêm Redis hay hệ thống hàng đợi khi chưa cần.
+
+### Khi cần nhiều tiến trình
+
+Giới hạn tần suất và chống gửi lặp đang nằm trong bộ nhớ của một tiến trình. Trước khi chạy từ hai tiến trình trở lên phải chuyển hai phần này sang nơi dùng chung. Tệp tải lên cũng phải chuyển sang nơi mọi tiến trình đọc được.

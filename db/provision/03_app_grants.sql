@@ -71,6 +71,7 @@ GRANT SELECT, INSERT, DELETE ON learnloop_dev.skill_aliases TO 'learnloop_app'@'
 GRANT SELECT, INSERT, DELETE ON learnloop_dev.skill_check_attempts TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.skill_evidence TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.skill_evidence_reviews TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.stored_files TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.study_groups TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT ON learnloop_dev.support_cases TO 'learnloop_app'@'localhost';
 GRANT UPDATE (status, assigned_handler_user_id, sender_rating, updated_at) ON learnloop_dev.support_cases TO 'learnloop_app'@'localhost';
@@ -78,6 +79,9 @@ GRANT SELECT ON learnloop_dev.support_identity_disclosures TO 'learnloop_app'@'l
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.support_identity_requests TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.taxonomy_proposals TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.user_contextual_dismissals TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.user_mfa_challenges TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.user_mfa_factors TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.user_mfa_recovery_codes TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.user_notifications TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.user_onboarding_progress TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.user_onboarding_step_progress TO 'learnloop_app'@'localhost';

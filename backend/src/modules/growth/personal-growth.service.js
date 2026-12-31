@@ -73,6 +73,7 @@ const JOURNAL_LIST = Object.freeze({ search: ['title', 'body'], sorts: { created
 
 export function createPersonalGrowthService({
   dbGateway,
+  fileService = null,
   coordinator = null,
   auditWriter = null,
   aiUc03Enabled = false,
@@ -285,6 +286,7 @@ export function createPersonalGrowthService({
             evidenceType: row.evidence_type,
             description: row.description,
             evidenceUrl: row.evidence_url,
+            file: row.evidence_file ?? null,
             completedOn: row.completed_on,
             visibility: row.visibility,
             sharedOrganizationPublicIds: sharesByEvidence.get(String(row.id)) ?? [],
@@ -370,7 +372,16 @@ export function createPersonalGrowthService({
           if (dto.completedOn && dto.completedOn !== current.completed_on && isFutureCalendarDate(dto.completedOn, now())) {
             throw invalidValue('DATE_IN_FUTURE', 'completedOn', 'The completion date cannot be in the future');
           }
-          await repository.updateEvidenceFields(tx, { evidenceId, userSkillId, ownerUserId, dto });
+          const { fileId, ...fields } = dto;
+          const isFile = current.evidence_type === 'uploaded_file';
+          if (isFile && (dto.evidenceUrl !== undefined || dto.evidenceType !== undefined)) throw invalidValue('EVIDENCE_IS_FILE', 'evidenceUrl', 'This evidence is a file; add a new one to use a link');
+          if (!isFile && fileId) throw invalidValue('EVIDENCE_IS_LINK', 'fileId', 'This evidence is a link; add a new one to use a file');
+          if (fileId) {
+            const file = await fileService.attach(tx, { fileId, ownerUserId, purpose: 'evidence' });
+            fields.storedFileId = file.id;
+          }
+          await repository.updateEvidenceFields(tx, { evidenceId, userSkillId, ownerUserId, dto: fields });
+          if (fileId) await fileService.markDeleted(tx, current.stored_file_id);
         }
         const row = await repository.findEvidenceAfterUpdate(tx, { evidenceId, userSkillId, ownerUserId });
         const duplicate = dto.evidenceUrl !== undefined && dto.evidenceUrl !== current.evidence_url
@@ -383,6 +394,7 @@ export function createPersonalGrowthService({
           evidenceType: row.evidence_type,
           description: row.description,
           evidenceUrl: row.evidence_url,
+          file: row.evidence_file ?? null,
           completedOn: row.completed_on,
           visibility: row.visibility,
           reviewStatus: row.review_status,
@@ -403,6 +415,7 @@ export function createPersonalGrowthService({
           throw conflict('Reviewed evidence cannot be deleted; archive it to keep its review history');
         }
         await repository.deleteEvidence(tx, { evidenceId, userSkillId, ownerUserId });
+        if (current.stored_file_id) await fileService.markDeleted(tx, current.stored_file_id);
         return { id: evidenceId, userSkillId, deleted: true };
       });
     },
@@ -526,7 +539,7 @@ export function createPersonalGrowthService({
         action: async ({ tx, liveContext }) => {
           const organizationId = liveContext.orgScope.organization.id;
           const reviewerMembershipId = liveContext.orgScope.membership.id;
-          const toItem = (row) => ({ evidenceId: String(row.evidence_id), userSkillId: String(row.user_skill_id), title: row.title, evidenceType: row.evidence_type, description: row.description, evidenceUrl: row.evidence_url, completedOn: row.completed_on, reviewStatus: row.review_status, createdAt: row.created_at, skill: { name: row.skill_name, proficiencyLevel: row.proficiency_level, verificationStatus: row.verification_status }, owner: { publicId: row.owner_public_id, displayName: row.owner_display_name } });
+          const toItem = (row) => ({ evidenceId: String(row.evidence_id), userSkillId: String(row.user_skill_id), title: row.title, evidenceType: row.evidence_type, description: row.description, evidenceUrl: row.evidence_url, file: row.evidence_file ?? null, completedOn: row.completed_on, reviewStatus: row.review_status, createdAt: row.created_at, skill: { name: row.skill_name, proficiencyLevel: row.proficiency_level, verificationStatus: row.verification_status }, owner: { publicId: row.owner_public_id, displayName: row.owner_display_name } });
           const found = await repository.listEvidenceReviewQueue(tx, { organizationId, reviewerUserId, reviewerMembershipId, decoded, limit, list });
           if (list) return { items: found.rows.map(toItem), pagination: found.pagination };
           const page = buildCursorPage(found.rows.map(toItem), limit, (item) => [toCursorTimestamp(item.createdAt), item.evidenceId]);

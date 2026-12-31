@@ -5,6 +5,8 @@ import { requireRole } from '../../src/http/middleware/require-role.js';
 import { createMarketSourceRouter } from '../../src/modules/market/market-source.routes.js';
 import { createPlatformModerationRouter } from '../../src/modules/community/community.routes.js';
 
+const pass = (_req, _res, next) => next();
+
 const run = (middleware, auth) => {
   let outcome;
   middleware({ auth }, {}, (error) => { outcome = error ?? 'passed'; });
@@ -26,7 +28,7 @@ test('guarded routes refuse the wrong role before any service is called', async 
   const authenticateMiddleware = (req, _res, next) => { req.auth = { userId: 9, platformRoles: ['learner'] }; next(); };
   const app = express();
   app.use('/sources', createMarketSourceRouter({ service, authenticateMiddleware }));
-  app.use('/admin', createPlatformModerationRouter({ communityService: { platformModerationQueue: service.queue, moderateReport: service.act }, authenticateMiddleware }));
+  app.use('/admin', createPlatformModerationRouter({ communityService: { platformModerationQueue: service.queue, moderateReport: service.act }, authenticateMiddleware, rateLimiters: { communityWriteUser: pass, communityPublishUser: pass, communityReportUser: pass } }));
   app.use((error, _req, res, _next) => res.status(error.statusCode ?? 500).json({ error: { code: error.code } }));
   const server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));

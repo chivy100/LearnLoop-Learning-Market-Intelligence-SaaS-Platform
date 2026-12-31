@@ -135,6 +135,7 @@ export async function authenticateAccessRequest({
     userPublicId: user.publicId,
     status: user.status,
     platformRoles: Object.freeze([...(user.platformRoles ?? [])]),
+    mfaEnabled: user.mfaEnabled === true,
     tokenVersion: liveTokenVersion,
     tokenFamilyId: claims.fid,
     jti: claims.jti,
@@ -144,7 +145,7 @@ export async function authenticateAccessRequest({
 /**
  * Express middleware authenticating Bearer Access JWT against live DB session/account state.
  */
-export function createAuthenticateMiddleware({ jwtService, authRepository, now = () => new Date() } = {}) {
+export function createAuthenticateMiddleware({ jwtService, authRepository, platformMfaRequired = false, now = () => new Date() } = {}) {
   if (!jwtService || !authRepository) {
     throw new Error('createAuthenticateMiddleware requires jwtService and authRepository');
   }
@@ -157,6 +158,11 @@ export function createAuthenticateMiddleware({ jwtService, authRepository, now =
         authRepository,
         now,
       });
+      // Platform administration stays closed until the account has a second step.
+      if (platformMfaRequired && !req.auth.mfaEnabled && /^\/api\/v1\/(?:admin|platform-admin)(?:\/|$)/iu.test(req.originalUrl ?? '')
+        && req.auth.platformRoles.some((role) => role === 'platform_admin' || role === 'platform_moderator')) {
+        throw new AppError({ statusCode: 403, code: 'MFA_ENROLLMENT_REQUIRED', message: 'Turn on two-step sign-in before using platform administration' });
+      }
       return next();
     } catch (err) {
       return next(err);

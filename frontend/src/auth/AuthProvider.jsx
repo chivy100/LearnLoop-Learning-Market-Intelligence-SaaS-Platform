@@ -10,6 +10,7 @@ import {
   setAccessToken,
 } from '../api/session-token.js';
 import { formatWorkspaceName } from '../components/ui/display-hygiene.js';
+import { forgetPictures } from '../components/ui/stored-file.jsx';
 import { t } from '../i18n/locale.js';
 
 const AuthContext = createContext(null);
@@ -180,16 +181,18 @@ export function AuthProvider({ children }) {
     };
   }, [handleOrganizationContextInvalid, handleRecoveryNeeded, handleSessionExpired, restoreSession]);
 
-  const login = useCallback(async (credentials) => {
+  /** Resolves to `{ mfaRequired, challengeToken }` while a code is still missing; nobody is signed in yet. */
+  const signIn = useCallback(async (send) => {
     let result;
     try {
-      result = await authApi.login(credentials);
+      result = await send();
     } catch (error) {
       if (error?.response?.status === 403 && apiErrorCode(error) === 'ACCOUNT_SUSPENDED') {
         handleSessionExpired(error);
       }
       throw error;
     }
+    if (result.mfaRequired) return result;
     advanceAccessTokenSessionGeneration();
     sessionEpochRef.current += 1;
     setAccessToken(result.accessToken);
@@ -204,11 +207,13 @@ export function AuthProvider({ children }) {
     setSession(next);
     return next;
   }, [handleSessionExpired]);
+  const login = useCallback((credentials) => signIn(() => authApi.login(credentials)), [signIn]);
+  const loginMfa = useCallback((input) => signIn(() => authApi.loginMfa(input)), [signIn]);
 
   const register = useCallback((input) => authApi.register(input), []);
 
   // Nothing a person saw outlives their session in this tab.
-  useEffect(() => { if (session.status !== 'authenticated') forgetPages(); }, [session.status]);
+  useEffect(() => { if (session.status !== 'authenticated') { forgetPages(); forgetPictures(); } }, [session.status]);
 
   const logout = useCallback(async ({ allDevices = false } = {}) => {
     advanceAccessTokenSessionGeneration();
@@ -268,7 +273,7 @@ export function AuthProvider({ children }) {
         if (sessionEpochRef.current !== requestEpoch || current.status !== 'authenticated') return current;
         const orgContexts = contexts.orgContexts || [];
         const stillThere = orgContexts.some((context) => context.organizationPublicId === current.activeOrganizationPublicId && context.organizationStatus === 'approved');
-        return { ...current, platformRoles: contexts.platformRoles || [], orgContexts, activeOrganizationPublicId: stillThere ? current.activeOrganizationPublicId : null };
+        return { ...current, user: contexts.user, platformRoles: contexts.platformRoles || [], orgContexts, activeOrganizationPublicId: stillThere ? current.activeOrganizationPublicId : null };
       });
     } catch { /* the next page that needs the new roles asks again */ }
   }, []);
@@ -312,6 +317,7 @@ export function AuthProvider({ children }) {
   const value = useMemo(() => ({
     ...session,
     login,
+    loginMfa,
     register,
     logout,
     changePassword,
@@ -321,7 +327,7 @@ export function AuthProvider({ children }) {
     syncContexts,
     retrySessionRecovery,
     refreshContexts,
-  }), [session, login, register, logout, changePassword, closeAccount, clearSuspendedState, setActiveOrganizationPublicId, syncContexts, retrySessionRecovery, refreshContexts]);
+  }), [session, login, loginMfa, register, logout, changePassword, closeAccount, clearSuspendedState, setActiveOrganizationPublicId, syncContexts, retrySessionRecovery, refreshContexts]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

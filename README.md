@@ -39,9 +39,9 @@ Dự án phân biệt rõ hai loại dữ liệu:
 
 | Nhóm chức năng | Người dùng có thể làm gì? |
 |---|---|
-| **Tài khoản và tổ chức** | Đăng ký, đăng nhập, khôi phục và đổi mật khẩu, tự đóng tài khoản, sử dụng không gian cá nhân và tham gia nhiều tổ chức. Mỗi tổ chức có phạm vi dữ liệu và quyền truy cập riêng. |
+| **Tài khoản và tổ chức** | Đăng ký, đăng nhập, khôi phục và đổi mật khẩu, bật xác thực hai bước bằng ứng dụng trên điện thoại, tự đóng tài khoản, sử dụng không gian cá nhân và tham gia nhiều tổ chức. Mỗi tổ chức có phạm vi dữ liệu và quyền truy cập riêng. |
 | **Thị trường việc làm công nghệ thông tin** | Tìm hiểu tin tuyển dụng, xem báo cáo thị trường, tra cứu nghề nghiệp và kỹ năng, lưu tin tuyển dụng cần theo dõi. Người có quyền quản trị có thể nhập tệp CSV (bảng dữ liệu dạng văn bản, tối đa 5 MB và 5.000 dòng; vai trò và kỹ năng trong tệp được đối chiếu với danh mục đã duyệt; tên doanh nghiệp là cột không bắt buộc; người nhập phải tự chọn nguồn Thực tế hoặc Demo) và quản lý các nguồn dữ liệu. Muốn kích hoạt một nguồn mới, một quản trị đăng ký và chấm đủ 9 tiêu chí, rồi **một quản trị khác** bấm kích hoạt. |
-| **Phát triển cá nhân** | Tạo hồ sơ kỹ năng, đặt mục tiêu nghề nghiệp, xem khoảng cách giữa kỹ năng hiện có và kỹ năng cần có, xây dựng lộ trình học tập, làm bài đánh giá và gửi minh chứng năng lực. Người học chọn riêng phạm vi hiển thị cho tiêu đề và phần giới thiệu; thành viên chung nhóm học tập bấm vào tên để xem hồ sơ. Với minh chứng là đường dẫn bên ngoài, người học tự quản lý quyền truy cập đường dẫn đó. |
+| **Phát triển cá nhân** | Tạo hồ sơ kỹ năng, đặt mục tiêu nghề nghiệp, xem khoảng cách giữa kỹ năng hiện có và kỹ năng cần có, xây dựng lộ trình học tập, làm bài đánh giá và gửi minh chứng năng lực. Người học chọn riêng phạm vi hiển thị cho tiêu đề và phần giới thiệu; thành viên chung nhóm học tập bấm vào tên để xem hồ sơ. Minh chứng là đường dẫn hoặc tệp (ảnh tối đa 5 MB, PDF tối đa 10 MB); tệp chỉ người học và người duyệt được chia sẻ mở được, còn quyền xem đường dẫn bên ngoài do người học tự quản lý. |
 | **Hỗ trợ học tập** | Theo dõi quá trình học, gửi câu hỏi hoặc yêu cầu hỗ trợ, tiếp nhận phản hồi từ giảng viên và cố vấn. Việc truy cập thông tin nhạy cảm cần có sự cho phép phù hợp và được ghi nhận. |
 | **Phân tích giáo dục** | Xem báo cáo tổng hợp về lớp học và chương trình đào tạo, quản lý cơ cấu đào tạo, gửi đề xuất cải tiến và theo dõi kết quả phản hồi của đơn vị. Báo cáo chỉ hiển thị khi nhóm có ít nhất 10 người học, nhằm hạn chế việc nhận diện từng cá nhân từ dữ liệu tổng hợp. |
 | **Cộng đồng học tập** | Khách chưa đăng nhập xem được danh sách nhóm công khai; đọc bài và tham gia thì cần đăng nhập. Tạo và tham gia nhóm học tập công khai, nhóm cần được chấp thuận hoặc nhóm nội bộ tổ chức (khi tham gia phải đánh dấu đồng ý Quy ước cộng đồng); đăng bài, đặt câu hỏi, trả lời, bình luận theo hai cấp, bày tỏ cảm xúc, báo cáo nội dung, kiểm duyệt. Người viết sửa hoặc xóa được bài của mình; chủ nhóm mời người khác làm chủ, đưa ra khỏi nhóm hoặc chặn thành viên, lưu trữ và khôi phục nhóm. |
@@ -501,6 +501,10 @@ Một số thiết lập quan trọng:
 | `MYSQL_SSL_CA`, `MYSQL_TLS_SERVER_NAME` | Thông tin chứng chỉ dùng để bảo vệ kết nối đến MySQL. |
 | `MYSQL_MIGRATOR_USER`, `MYSQL_MIGRATOR_PASSWORD` | Tài khoản riêng dùng khi cập nhật cấu trúc cơ sở dữ liệu. |
 | `JWT_SIGNING_SECRET`, `SUPPORT_SENDER_REF_KEY` | Các khóa bảo mật của ứng dụng; cần tạo giá trị ngẫu nhiên riêng biệt và giữ bí mật. |
+| `MFA_ENCRYPTION_KEY` | Khóa mã hóa phần bí mật của xác thực hai bước. Đổi khóa này thì mọi người phải thiết lập lại. |
+| `PLATFORM_MFA_MODE` | `optional` khi thử trên máy; môi trường chính thức bắt buộc `required` với tài khoản có quyền nền tảng. |
+| `FILE_STORAGE_DIR` | Thư mục lưu tệp người dùng tải lên. |
+| `FILE_SCAN_MODE` | `clamav` để quét mã độc bằng ClamAV; `accept_unscanned` chỉ dùng khi thử trên máy. |
 | `CORS_ALLOWED_ORIGINS` | Danh sách địa chỉ trang web được phép gửi yêu cầu đến phần xử lý phía máy chủ. |
 | `MAIL_TRANSPORT_MODE`, `PUBLIC_APP_URL` | Cấu hình cách gửi thư và địa chỉ ứng dụng được gắn vào thư. |
 | `LEARNLOOP_DEMO_SEED_PASSWORD` | Mật khẩu dùng chung cho các tài khoản mẫu khi chủ động nạp dữ liệu mẫu. |
@@ -677,7 +681,7 @@ Tạo bản sao lưu dữ liệu của môi trường riêng:
 npm run db:backup
 ```
 
-Tệp sao lưu được lưu trong thư mục sao lưu của môi trường MySQL riêng, nằm ngoài kho mã nguồn. Hãy giữ tệp này an toàn vì nó có thể chứa dữ liệu người dùng.
+Tệp sao lưu được lưu trong thư mục sao lưu của môi trường MySQL riêng, nằm ngoài kho mã nguồn. Tệp người dùng tải lên được chép vào thư mục cùng tên, thêm đuôi `.files`. Hãy giữ cả hai an toàn vì chúng có thể chứa dữ liệu người dùng.
 
 **Cảnh báo:** Khôi phục dữ liệu sẽ thay thế toàn bộ dữ liệu hiện có trong cơ sở dữ liệu `learnloop_dev`. Chỉ thực hiện khi bạn chắc chắn chọn đúng tệp sao lưu và chấp nhận mất dữ liệu hiện tại. Nên dừng ứng dụng trước khi khôi phục.
 
@@ -705,6 +709,7 @@ Thay `<duong-dan-tep-sao-luu.sql>` bằng đường dẫn thực tế đến t�
 | Không nhận được thư điện tử đăng ký hoặc khôi phục mật khẩu | Tài khoản mẫu có thể đăng nhập ngay, không cần thư điện tử. Nếu thử đăng ký mới, hãy bật Mailpit và kiểm tra hộp thư tại `http://127.0.0.1:8025`. |
 | Không tạo được tài khoản quản trị ban đầu | Cơ sở dữ liệu có thể đã từng có tài khoản quản trị nền tảng. Nếu đã dùng bản cài có dữ liệu mẫu, hãy đăng nhập bằng `platform-admin@example.test` thay vì tạo thêm tài khoản ban đầu. |
 | Không thể cập nhật cấu trúc cơ sở dữ liệu | Kiểm tra đã dùng đúng tài khoản dành cho việc cập nhật cấu trúc, đã cấp quyền theo hướng dẫn và đang kết nối đúng cơ sở dữ liệu hay chưa. |
+| Mất điện thoại dùng để xác thực hai bước | Bấm **Dùng mã khôi phục** ở trang đăng nhập. Nếu mất cả mã, Quản trị viên nền tảng đặt lại ở trang **Người dùng**. Tài khoản có quyền nền tảng phải do người vận hành máy chủ chạy `npm run mfa:reset --prefix backend`. |
 | Chức năng AI không phản hồi | Kiểm tra Ollama đã cài, đang chạy, đã tải mô hình, tệp `.env` có `AI_PROVIDER_MODE=local_ollama` và máy còn đủ RAM trống (xem Mục 6). Không bật AI thì các chức năng khác vẫn dùng bình thường. |
 
 ---
@@ -762,6 +767,7 @@ Giao diện và API phải được phục vụ trên cùng một địa chỉ w
 ### Tài liệu đi kèm dự án
 
 - [Tài liệu API (các điểm kết nối dữ liệu)](docs/api.md)
+- [Các quyết định của phiên bản 2](docs/v2/decisions.md)
 - [Sơ đồ cơ sở dữ liệu](docs/erd.png)
 - [Danh sách tài khoản mẫu và kịch bản trình diễn](docs/testing/demo-accounts-matrix.md)
 

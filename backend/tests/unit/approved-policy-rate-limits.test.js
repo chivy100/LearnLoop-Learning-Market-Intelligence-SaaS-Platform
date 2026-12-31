@@ -56,7 +56,7 @@ test('bounded store saturation and store exceptions fail closed without leaking 
   assert.equal(denied?.code, 'RATE_LIMIT_EXCEEDED');
   // IP store saturation must NOT block legitimate actor buckets.
   assert.equal(await invoke(limiters.platformAdminActorLimiter, { auth: { userId: 77 } }), null);
-  const platformIpStore = limiters.trackedStores.at(-8);
+  const platformIpStore = limiters.trackedStores.find((store) => store.entries.size > 0 && [...store.entries.keys()].some((key) => key.startsWith('platform-admin-mutation:ip')));
   platformIpStore.consume = () => { throw new Error('private store detail'); };
   const unavailable = await invoke(limiters.platformAdminIpLimiter);
   assert.equal(unavailable?.statusCode, 503);

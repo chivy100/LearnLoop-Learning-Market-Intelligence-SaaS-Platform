@@ -12,6 +12,7 @@ import EmptyState from '../components/ui/empty-state.jsx';
 import { SkeletonCardList } from '../components/ui/skeleton.jsx';
 import { t } from '../i18n/locale.js';
 import { SKILL_LEVEL_LABELS } from '../features/growth/growth-shared.js';
+import { FileDownload } from '../components/ui/stored-file.jsx';
 import Toast from '../components/ui/toast.jsx';
 
 export default function EvidenceReviewPage() {
@@ -98,6 +99,7 @@ export default function EvidenceReviewPage() {
                     <span className="status-pill status-candidate">{t('Chờ duyệt')}</span>
                   </div>
                   {item.description && <p className="mt-3 text-sm leading-relaxed text-ink">{item.description}</p>}
+                  {item.file && <div className="mt-3"><FileDownload file={item.file} /></div>}
                   {item.evidenceUrl && (
                     <p className="mt-3 text-sm">
                       <a href={item.evidenceUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1.5 font-semibold text-teal-800 hover:underline">

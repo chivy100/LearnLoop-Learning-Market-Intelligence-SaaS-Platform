@@ -134,5 +134,5 @@ test('Mailpit is fixed to the loopback address, without credentials, and refused
     MAIL_TRANSPORT_MODE: 'mailpit', PUBLIC_APP_URL: 'http://127.0.0.1:5173',
   };
   assert.equal(parseEnv(env).MAILPIT_SMTP_PORT, 1025);
-  assert.throws(() => parseEnv({ ...env, NODE_ENV: 'production', APP_ENV: 'production', COOKIE_SECURE: 'true', CORS_ALLOWED_ORIGINS: 'https://app.example.com', PUBLIC_APP_URL: 'https://app.example.com' }), /mailpit mailer is forbidden/u);
+  assert.throws(() => parseEnv({ ...env, NODE_ENV: 'production', APP_ENV: 'production', MFA_ENCRYPTION_KEY: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA', PLATFORM_MFA_MODE: 'required', COOKIE_SECURE: 'true', CORS_ALLOWED_ORIGINS: 'https://app.example.com', PUBLIC_APP_URL: 'https://app.example.com' }), /mailpit mailer is forbidden/u);
 });

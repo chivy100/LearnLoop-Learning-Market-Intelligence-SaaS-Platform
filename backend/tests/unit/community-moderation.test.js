@@ -6,6 +6,8 @@ import { createCommunityService } from '../../src/modules/community/community.se
 import { createCommunityRouter, createPlatformModerationRouter } from '../../src/modules/community/community.routes.js';
 import { evaluateAuthorization } from '../../src/modules/trust-governance/permission-policy.js';
 
+const pass = (_req, _res, next) => next();
+
 const AUTH = Object.freeze({ userId: 7, tokenVersion: '1' });
 function fixture({ role = 'group_moderator', platformRoles = [], execute = async () => [[], []] } = {}) {
   const tx = { execute };
@@ -233,8 +235,8 @@ test('platform moderation queue displays deleted-author fallback, preserves acti
 test('router mounts scoped group and platform moderation endpoints', () => {
   const auth = (_req, _res, next) => next();
   const communityService = { charter: () => ({}), createGroup: async () => ({}), platformModerationQueue: async () => [] };
-  const community = createCommunityRouter({ communityService, authenticateMiddleware: auth });
-  const platform = createPlatformModerationRouter({ communityService, authenticateMiddleware: auth });
+  const community = createCommunityRouter({ communityService, authenticateMiddleware: auth, rateLimiters: { communityWriteUser: pass, communityPublishUser: pass, communityReportUser: pass } });
+  const platform = createPlatformModerationRouter({ communityService, authenticateMiddleware: auth, rateLimiters: { communityWriteUser: pass, communityPublishUser: pass, communityReportUser: pass } });
   const routes = (router) => router.stack.filter((layer) => layer.route).map((layer) => `${Object.keys(layer.route.methods)[0].toUpperCase()} ${layer.route.path}`);
   assert.ok(routes(community).includes('POST /reports'));
   assert.ok(routes(community).includes('GET /groups/:groupId/moderation-queue'));

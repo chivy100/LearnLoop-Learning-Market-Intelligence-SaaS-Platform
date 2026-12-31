@@ -1,6 +1,7 @@
 import { sendSuccess } from '../../http/error-handler.js';
 import {
   accountStatusBodySchema,
+  mfaResetBodySchema,
   closureDecisionBodySchema,
   closureRequestBodySchema,
   closureSuccessorQuerySchema,
@@ -271,6 +272,16 @@ export function createPlatformAdminController({
       const requestPublicId = requireUuidParam(req.params.id, 'Request');
       const body = parsePlatformSchema(closureDecisionBodySchema, req.body);
       const result = await accountLifecycleService.decideClosure({ authContext: req.auth, requestPublicId, ...body, requestId: req.requestId });
+      return sendSuccess(res, { statusCode: result.statusCode, data: result.data, requestId: req.requestId, now });
+    },
+
+    async resetSecondStep(req, res) {
+      const result = await accountLifecycleService.resetSecondStep({
+        authContext: req.auth,
+        targetUserPublicId: requireUuidParam(req.params.userId, 'User'),
+        ...parsePlatformSchema(mfaResetBodySchema, req.body),
+        requestId: req.requestId,
+      });
       return sendSuccess(res, { statusCode: result.statusCode, data: result.data, requestId: req.requestId, now });
     },
 
