@@ -243,6 +243,8 @@ function createAssignmentHarness({ actorRoles = ['org_admin'], targetVerified = 
       return [{ insertId: 1, affectedRows: 1 }];
     }
     if (normalized.startsWith('SELECT mr.assigned_by_user_id FROM membership_roles mr')) return [[]];
+    // No limit row: the organization has as many seats as it needs.
+    if (normalized.startsWith('SELECT seat_limit AS seatLimit FROM organization_limits')) return [[]];
     throw new Error(`Unexpected test SQL: ${normalized}`);
   }
 

@@ -1,5 +1,5 @@
 import { AppError } from '../../shared/errors/app-error.js';
-import { NOTIFICATION_EVENTS } from './notification.catalog.js';
+import { NOTIFICATION_EVENTS, OPTIONAL_CATEGORIES } from './notification.catalog.js';
 import { createNotificationRepository } from './notification.repository.js';
 
 function toDto(row) {
@@ -46,7 +46,23 @@ export function createNotificationService({ dbGateway, senderRef = null, reposit
     };
   }
 
+  const preferenceList = (muted) => ({
+    categories: Object.keys(OPTIONAL_CATEGORIES).map((code) => ({ code, muted: muted.includes(code) })),
+  });
+
   return Object.freeze({
+    async preferences({ authContext }) {
+      const userId = owner(authContext);
+      return dbGateway.withConnection(async (tx) => preferenceList(await repository.listMuted(tx, userId)));
+    },
+
+    async savePreferences({ authContext, muted }) {
+      const userId = owner(authContext);
+      const categories = [...new Set(muted)];
+      await dbGateway.withTransaction((tx) => repository.replaceMuted(tx, { userId, categories }));
+      return preferenceList(categories);
+    },
+
     async summary({ authContext }) {
       const userId = owner(authContext);
       return dbGateway.withConnection((tx) => readSummary(tx, userId));

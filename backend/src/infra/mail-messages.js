@@ -17,6 +17,15 @@ const KINDS = Object.freeze({
     action: 'Đặt mật khẩu mới',
     ignore: 'Nếu bạn không yêu cầu, hãy bỏ qua thư này. Không ai đặt được mật khẩu mới nếu không mở liên kết trên.',
   },
+  // Kept free of the organization's name, which someone typed. The code sits after "#", so it reaches no server log.
+  org_invitation: {
+    path: '/invitations',
+    subject: 'Bạn được mời vào một tổ chức trên LearnLoop',
+    intro: 'Quản trị viên của một tổ chức trên LearnLoop mời bạn tham gia bằng địa chỉ email này. Đăng nhập bằng đúng email này rồi mở liên kết để xem và trả lời.',
+    action: 'Xem lời mời',
+    ignore: 'Nếu bạn không quen tổ chức này, hãy bỏ qua thư. Không có gì thay đổi nếu bạn không đồng ý.',
+    tokenInHash: true,
+  },
   // Tells the owner; the link carries no token because nothing has to be confirmed.
   password_changed: {
     path: '/forgot-password',
@@ -30,6 +39,7 @@ const KINDS = Object.freeze({
 
 function describeLifetime(expiresAt, now) {
   const minutes = Math.max(1, Math.round((expiresAt.getTime() - now.getTime()) / 60000));
+  if (minutes >= 48 * 60) return `${Math.round(minutes / 1440)} ngày`;
   return minutes >= 60 ? `${Math.round(minutes / 60)} giờ` : `${minutes} phút`;
 }
 
@@ -37,7 +47,8 @@ export function buildMailMessage(kind, { publicAppUrl, token, expiresAt, now = n
   const spec = KINDS[kind];
   if (!spec) throw new Error(`Unknown mail kind: ${kind}`);
   const url = new URL(`${publicAppUrl.replace(/\/+$/u, '')}${spec.path}`);
-  if (!spec.withoutToken) url.searchParams.set('token', token);
+  if (spec.tokenInHash) url.hash = new URLSearchParams({ token }).toString();
+  else if (!spec.withoutToken) url.searchParams.set('token', token);
   const link = url.toString();
   const lifetime = expiresAt instanceof Date ? describeLifetime(expiresAt, now) : null;
   const validity = spec.withoutToken ? null : `${lifetime ? `Liên kết có hiệu lực trong ${lifetime} và` : 'Liên kết'} chỉ dùng được một lần.`;

@@ -12,6 +12,7 @@ import EmptyState from '../components/ui/empty-state.jsx';
 import PageHeader from '../components/ui/page-header.jsx';
 import { SkeletonCardList } from '../components/ui/skeleton.jsx';
 import StatusNotice from '../components/ui/status-notice.jsx';
+import NotificationPreferences from '../features/notifications/NotificationPreferences.jsx';
 import { isNewer, useNotifications } from '../features/notifications/NotificationsProvider.jsx';
 import { describeNotification } from '../features/notifications/notification-text.js';
 import { intlLocale, t } from '../i18n/locale.js';
@@ -194,6 +195,7 @@ export default function NotificationsPage() {
           </div>
         )}
       </Card>
+      <NotificationPreferences />
     </div>
   );
 }

@@ -51,7 +51,7 @@ function createFakeYswdDb({ failAudit = false } = {}) {
       const tx = {
         async execute(sql, params = []) {
           executedQueries.push({ sql, params });
-          if (/user_notifications/i.test(sql)) return [/^\s*SELECT/i.test(sql) ? [] : { affectedRows: 1 }];
+          if (/user_notifications|notification_mutes/i.test(sql)) return [/^\s*SELECT/i.test(sql) ? [] : { affectedRows: 1 }];
           if (/SELECT om\.user_id FROM org_memberships om/i.test(sql)) return [[{ user_id: 4 }]];
           if (/FROM organizations WHERE id = \?/i.test(sql)) {
             return [orgs.filter((o) => String(o.id) === String(params[0]))];

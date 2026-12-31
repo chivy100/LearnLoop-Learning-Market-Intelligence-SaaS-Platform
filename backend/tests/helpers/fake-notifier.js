@@ -6,6 +6,7 @@ export function createFakeNotifier() {
   const withdrawn = [];
   const writer = createNotificationWriter({
     repository: {
+      async findUsersWithMuted() { return []; },
       async findUsersWithUnread(_tx, { event, subjectRef }) {
         return sent.filter((notice) => notice.event === event && notice.subjectRef === subjectRef).flatMap((notice) => notice.userIds);
       },

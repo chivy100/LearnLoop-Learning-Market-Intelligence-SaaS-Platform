@@ -9,6 +9,15 @@ import { createTrustGovernanceRepository } from './trust-governance.repository.j
 // who shared or took something back is not named either. Community group events and page views stay excluded.
 // Raw metadata, reasons, internal ids and target refs never leave this service.
 export const ORG_ACTION_CODES = Object.freeze([
+  'ORG_INVITATION_CREATED',
+  'ORG_INVITATION_RESENT',
+  'ORG_INVITATION_REVOKED',
+  'ORG_INVITATION_ACCEPTED',
+  'ORG_INVITATION_DECLINED',
+  'ORG_SETTINGS_UPDATED',
+  'ORG_LOGO_CHANGED',
+  'ORG_LOGO_REMOVED',
+  'PLATFORM_ORG_LIMITS_SET',
   'COMMUNITY_GROUP_ARCHIVED',
   'COMMUNITY_GROUP_OWNERSHIP_TRANSFERRED',
   'COMMUNITY_GROUP_OWNER_ASSIGNED',
@@ -70,6 +79,15 @@ export const WITHHELD_ACTOR_CODES = Object.freeze([
   'GROWTH_JOURNAL_CONSENT_REVOKED',
 ]);
 export const PLATFORM_ACTION_CODES = Object.freeze([
+  'ORG_INVITATION_CREATED',
+  'ORG_INVITATION_RESENT',
+  'ORG_INVITATION_REVOKED',
+  'ORG_INVITATION_ACCEPTED',
+  'ORG_INVITATION_DECLINED',
+  'ORG_SETTINGS_UPDATED',
+  'ORG_LOGO_CHANGED',
+  'ORG_LOGO_REMOVED',
+  'PLATFORM_ORG_LIMITS_SET',
   'ORG_MEMBER_DIRECT_ASSIGNMENT',
   'ORG_MEMBER_LEFT',
   'ORG_MEMBER_MEMBERSHIP_REVOKED',

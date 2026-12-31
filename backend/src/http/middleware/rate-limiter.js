@@ -649,6 +649,9 @@ export function createAuthRateLimiters({
   const communityReportUser = perUser('communityReport', 20);
   // A draft is saved while the author writes.
   const communityDraftUser = perUser('communityDraft', 600);
+  // Invitations send email; answering one is rare.
+  const invitationSendUser = perUser('invitationSend', 60);
+  const invitationAnswerUser = perUser('invitationAnswer', 30);
 
   async function shutdown() {
     for (const store of trackedStores) {
@@ -693,6 +696,8 @@ export function createAuthRateLimiters({
     communityPublishUser,
     communityReportUser,
     communityDraftUser,
+    invitationSendUser,
+    invitationAnswerUser,
     assessmentReadUser,
     assessmentWriteUser,
     assessmentAnswerUser,

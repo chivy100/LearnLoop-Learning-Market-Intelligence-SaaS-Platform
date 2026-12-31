@@ -40,6 +40,12 @@ Mỗi lần xuất bản tạo một phiên bản không đổi; bài đã giao 
 
 Mỗi phần hồ sơ (ảnh, tiêu đề, giới thiệu, sở thích, kỹ năng, hoạt động) có phạm vi riêng, mặc định riêng tư; "công khai" nghĩa là người chung nhóm học tập, không phải cả Internet. Máy chủ chỉ trả phần đã mở, kể cả khi chủ hồ sơ tự xem. Bài viết dùng một tập định dạng nhỏ được đọc thành thành phần giao diện; chữ người dùng gõ không bao giờ được coi là HTML. Tệp đính kèm mở được theo đúng quyền đọc bài. Mỗi người một bản nháp trong mỗi nhóm. Báo cáo về thành viên do chủ nhóm và điều phối viên xử lý, người bị báo cáo không thấy, người gửi không tự quyết; quyền của Platform Moderator không mở rộng. Tài khoản chưa đủ 24 giờ được tối đa 10 bài và 30 bình luận một ngày. Ảnh được cắt giữa tự động, chưa có công cụ cắt thủ công. Danh bạ thành viên, theo dõi nhau, khiếu nại quyết định kiểm duyệt để sau (V2.x); không có điểm thưởng, bảng xếp hạng hay nhắn tin riêng.
 
+### Lời mời, cài đặt và hạn mức
+
+Lời mời dùng một lần, chỉ lưu dạng băm, hạn 7 ngày; người nhận phải đăng nhập đúng email được mời và tự đồng ý, vai trò và số chỗ được kiểm lại lúc nhận. Liên kết được hiện một lần cho Quản trị tổ chức để gửi tay khi email chưa gửi được. Mã nằm sau dấu `#` nên không lên máy chủ trong địa chỉ.
+
+Hạn mức gồm số chỗ thành viên và dung lượng tệp của tổ chức, do Quản trị nền tảng đặt tay cho từng tổ chức; chưa có bảng gói dịch vụ, giá hay thanh toán. Lời mời đang chờ giữ một chỗ. Việc Quản trị nền tảng gán Quản trị tổ chức không tính hạn mức. Chưa có hạn mức AI vì chưa tính năng AI nào chạy theo tổ chức. Lưu trữ, xóa và xuất dữ liệu cả tổ chức để sau, chờ chính sách giữ dữ liệu được áp dụng.
+
 ### Khi cần nhiều tiến trình
 
 Giới hạn tần suất và chống gửi lặp đang nằm trong bộ nhớ của một tiến trình. Trước khi chạy từ hai tiến trình trở lên phải chuyển hai phần này sang nơi dùng chung. Tệp tải lên cũng phải chuyển sang nơi mọi tiến trình đọc được.

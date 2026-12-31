@@ -11,6 +11,24 @@ const marks = (items) => items.map(() => '?').join(', ');
 
 export function createNotificationRepository() {
   return Object.freeze({
+    async findUsersWithMuted(tx, { userIds, category }) {
+      const [rows] = await tx.execute(
+        `SELECT user_id AS userId FROM notification_mutes WHERE user_id IN (${marks(userIds)}) AND category_code = ?`,
+        [...userIds, category],
+      );
+      return rows.map((row) => String(row.userId));
+    },
+
+    async listMuted(tx, userId) {
+      const [rows] = await tx.execute('SELECT category_code AS category FROM notification_mutes WHERE user_id = ?', [userId]);
+      return rows.map((row) => row.category);
+    },
+
+    async replaceMuted(tx, { userId, categories }) {
+      await tx.execute('DELETE FROM notification_mutes WHERE user_id = ?', [userId]);
+      for (const category of categories) await tx.execute('INSERT INTO notification_mutes (user_id, category_code) VALUES (?, ?)', [userId, category]);
+    },
+
     async findUsersWithUnread(tx, { userIds, event, subjectRef }) {
       const [rows] = await tx.execute(
         `SELECT DISTINCT user_id AS userId FROM user_notifications

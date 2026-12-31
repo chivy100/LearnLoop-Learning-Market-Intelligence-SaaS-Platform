@@ -1,6 +1,6 @@
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { BarChart3, CircleHelp, ClipboardCheck, HeartPulse, House, Inbox, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UsersRound, X, School, NotebookPen, Lightbulb, Megaphone, UserCog, FileClock, Building2, Contact, ScrollText, Database, BookMarked, Bookmark, CircleUserRound , ClipboardList, FileCheck2 } from 'lucide-react';
+import { BarChart3, CircleHelp, ClipboardCheck, HeartPulse, House, Inbox, LogOut, Menu, MessageSquareText, PanelLeftClose, PanelLeftOpen, Search, ShieldAlert, ShieldCheck, Sprout, Tags, Upload, UsersRound, X, School, NotebookPen, Lightbulb, Megaphone, UserCog, FileClock, Building2, Contact, ScrollText, Database, BookMarked, Bookmark, CircleUserRound , ClipboardList, FileCheck2, Settings } from 'lucide-react';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import SkipLink from './SkipLink.jsx';
 import BrandLogo from './BrandLogo.jsx';
@@ -246,6 +246,10 @@ function Shell() {
                       <School size={16} aria-hidden="true" />
                       <span>{t('Cơ cấu đào tạo')}</span>
                     </NavLink>
+                    <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/admin/settings`} title={t('Cài đặt tổ chức')}>
+                      <Settings size={16} aria-hidden="true" />
+                      <span>{t('Cài đặt tổ chức')}</span>
+                    </NavLink>
                     <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/admin/audit-logs`} title={t('Kiểm toán tổ chức')} data-tour-anchor="organization.audit_logs">
                       <FileClock size={16} aria-hidden="true" />
                       <span>{t('Kiểm toán tổ chức')}</span>
@@ -399,6 +403,7 @@ function Shell() {
                       <>
                         <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/admin/members`}><UserCog size={16} aria-hidden="true" /><span>{t('Thành viên tổ chức')}</span></NavLink>
                         <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/admin/education-structure`}><School size={16} aria-hidden="true" /><span>{t('Cơ cấu đào tạo')}</span></NavLink>
+                        <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/admin/settings`}><Settings size={16} aria-hidden="true" /><span>{t('Cài đặt tổ chức')}</span></NavLink>
                         <NavLink className="sidebar-link" to={`/orgs/${encodedActiveOrgId}/admin/audit-logs`}><FileClock size={16} aria-hidden="true" /><span>{t('Kiểm toán tổ chức')}</span></NavLink>
                       </>
                     )}

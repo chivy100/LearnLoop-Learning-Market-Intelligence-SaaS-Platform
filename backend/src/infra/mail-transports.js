@@ -76,6 +76,7 @@ export function createSmtpMailer({ config, logger, send = sendSmtpMail, attempts
     sendVerificationEmail: (payload) => dispatch('email_verification', payload),
     sendPasswordResetEmail: (payload) => dispatch('password_reset', payload),
     sendPasswordChangedEmail: (payload) => dispatch('password_changed', payload),
+    sendInvitationEmail: (payload) => dispatch('org_invitation', payload),
   });
 }
 
@@ -115,5 +116,6 @@ export function createFileSinkMailer({ config, logger, restrict = restrictToCurr
     sendVerificationEmail: (payload) => dispatch('email_verification', payload),
     sendPasswordResetEmail: (payload) => dispatch('password_reset', payload),
     sendPasswordChangedEmail: (payload) => dispatch('password_changed', payload),
+    sendInvitationEmail: (payload) => dispatch('org_invitation', payload),
   });
 }

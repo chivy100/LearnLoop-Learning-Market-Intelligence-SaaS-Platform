@@ -7,6 +7,7 @@ import { assignOrganizationMember, listGroupSuccessors, listOrganizationMembers,
 import ActionDialog from '../features/community/ActionDialog.jsx';
 import GroupSuccessorPicker from '../features/community/GroupSuccessorPicker.jsx';
 import OwnerlessGroups from '../features/community/OwnerlessGroups.jsx';
+import Invitations from '../features/organization/Invitations.jsx';
 import { hasInternalOrgRole, nextRoleSelection } from '../features/roles-policy.js';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import CanonicalErrorAlert from '../components/CanonicalErrorAlert.jsx';
@@ -242,7 +243,7 @@ export default function OrgMemberAssignmentPage() {
       <PageHeader
         eyebrow={formatWorkspaceName(context.name)}
         title={t('Quản lý thành viên tổ chức')}
-        description={t('Gán trực tiếp người dùng LearnLoop đang hoạt động và đã xác minh bằng địa chỉ email chính xác.')}
+        description={t('Mời người mới qua email, hoặc gán ngay người đã có tài khoản LearnLoop đã xác minh.')}
         titleId="members-title"
         helpTo="/help"
       />
@@ -257,6 +258,7 @@ export default function OrgMemberAssignmentPage() {
         <p className="fine-print">{t('Máy chủ kiểm tra tư cách thành viên, quyền cấp vai trò và trùng lặp, rồi ghi vào nhật ký kiểm toán. Danh sách chỉ hiển thị thành viên của tổ chức hiện tại.')}</p>
         <Button type="submit" disabled={busy}>{busy ? t('Đang phân công…') : t('Phân công thành viên')}</Button>
       </form>
+      <Invitations organizationPublicId={orgId} />
       <OwnerlessGroups organizationPublicId={orgId} refreshKey={refreshKey} />
       <MemberRoster organizationPublicId={orgId} refreshKey={refreshKey} />
       </Card>

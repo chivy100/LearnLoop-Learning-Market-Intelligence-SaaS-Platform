@@ -88,6 +88,8 @@ function secondStepChanged(status) {
 const DESCRIBE = Object.freeze({
   ORG_MEMBER_ADDED: (item, organization) => ({ text: t('Bạn được thêm vào {organization} với vai trò: {roles}.', { organization, roles: roleNames(item.params.roles) }), openOrganization: true }),
   ORG_ROLES_CHANGED: (item, organization) => ({ text: rolesChanged(item.params, organization), openOrganization: true }),
+  ORG_INVITATION_ACCEPTED: (item, organization) => ({ text: t('Một lời mời vào {organization} đã được nhận, vai trò: {roles}.', { organization, roles: roleNames(item.params.roles) }), to: orgPage(item, 'admin/members') }),
+  ORG_INVITATION_DECLINED: (item, organization) => ({ text: t('Một lời mời vào {organization} đã bị từ chối.', { organization }), to: orgPage(item, 'admin/members') }),
   ORG_MEMBER_REMOVED: (item, organization) => ({ text: t('Bạn không còn là thành viên của {organization}.', { organization }) }),
   ORG_SHARE_GRANTED: (item, organization) => ({ text: t('{organization} đã chia sẻ với bạn: {name}.', { organization, name: SHARED_ITEMS[item.params.shareCode]?.name ?? t('nội dung mới') }), to: SHARED_ITEMS[item.params.shareCode] ? orgPage(item, SHARED_ITEMS[item.params.shareCode].page) : null }),
   ORG_SHARE_REVOKED: (item, organization) => ({ text: t('{organization} đã ngừng chia sẻ với bạn: {name}.', { organization, name: SHARED_ITEMS[item.params.shareCode]?.name ?? t('nội dung trước đây') }) }),

@@ -11,6 +11,7 @@ import { revokeAllShares } from './share-grants.js';
 import { rejectAfterAuthorizedAudit } from './authz-tx.js';
 import { createTrustGovernanceRepository } from './trust-governance.repository.js';
 import { createNotificationWriter } from '../notifications/notification.writer.js';
+import { assertSeatFree } from '../organization/limits.js';
 
 const defaultRepository = createTrustGovernanceRepository();
 const defaultSuccession = createGroupSuccession();
@@ -57,7 +58,7 @@ function toOrganizationScope({ organization, user, membership, roles, organizati
   };
 }
 
-async function loadUnLockedActorContext(exec, { actorUserId, organizationPublicId }, repository) {
+export async function loadUnLockedActorContext(exec, { actorUserId, organizationPublicId }, repository) {
   const organization = await repository.findOrganizationByPublicId(exec, organizationPublicId);
   const user = await repository.findUserAuthById(exec, actorUserId);
   if (!organization) {
@@ -73,7 +74,7 @@ async function loadUnLockedActorContext(exec, { actorUserId, organizationPublicI
   return toOrganizationScope({ organization, user, membership, roles, organizationPublicId });
 }
 
-async function loadLockedAssignmentContext(exec, {
+export async function loadLockedAssignmentContext(exec, {
   actorUserId,
   organizationPublicId,
   initialContext,
@@ -146,6 +147,50 @@ async function loadLockedAssignmentContext(exec, {
         }
       : null,
   };
+}
+
+/**
+ * Gives a person roles in an organization, joining or rejoining them when needed. Used by an Org Admin's
+ * direct assignment and by a person accepting an invitation; the caller has already locked these rows.
+ */
+export async function grantOrgRoles(tx, { organizationId, actorUserId, targetUserId, membership: current, roleRows, requestedRoles }, repository) {
+  let membership = current;
+  const activeRoles = new Set(roleRows.filter((row) => row.status === 'active').map((row) => row.role_code));
+  const rolesToActivate = requestedRoles.filter((role) => !activeRoles.has(role));
+  const membershipWasActive = membership?.status === 'active';
+  const rolesToDeactivate = membership?.status === 'revoked'
+    ? roleRows.filter((row) => row.status === 'active' && !requestedRoles.includes(row.role_code))
+    : [];
+  if (membershipWasActive && rolesToActivate.length === 0) throw duplicateAssignment();
+  assertOrgRoleSet([...(membershipWasActive ? activeRoles : []), ...requestedRoles]);
+  await assertNotOwnAppointer(tx, { organizationId, actorUserId, targetUserId }, repository);
+  if (!membershipWasActive) await assertSeatFree(tx, organizationId);
+
+  let membershipAction;
+  if (!membership) {
+    const insertResult = await repository.insertOrgMembership(tx, { userId: targetUserId, organizationId, assignedByUserId: actorUserId, explicitDefaults: true });
+    membership = { id: insertResult.insertId, status: 'active' };
+    membershipAction = 'created';
+  } else if (membership.status === 'revoked') {
+    await repository.reactivateOrgMembership(tx, { membershipId: membership.id, organizationId, userId: targetUserId, assignedByUserId: actorUserId });
+    membershipAction = 'reactivated';
+  } else {
+    membershipAction = 'roles_added';
+  }
+
+  if (rolesToActivate.includes('employer')) await revokeAllShares(tx, { membershipId: membership.id, actorUserId }, repository);
+  const existingRolesByCode = new Map(roleRows.map((row) => [row.role_code, row]));
+  for (const roleRow of rolesToDeactivate) await repository.revokeMembershipRoleById(tx, { roleId: roleRow.id, actorUserId });
+  for (const role of rolesToActivate) {
+    const existingRole = existingRolesByCode.get(role);
+    if (existingRole) await repository.reactivateMembershipRoleById(tx, { roleId: existingRole.id, actorUserId });
+    else await repository.insertMembershipRole(tx, { membershipId: membership.id, roleCode: role, assignedByUserId: actorUserId });
+    await repository.ensureOnboardingProgress(tx, { userId: targetUserId, programKey: `learnloop-core:org:${organizationId}:${role}` });
+  }
+  if (membershipWasActive && rolesToActivate.length > 0) {
+    await repository.incrementOrgMembershipPermissionVersion(tx, { membershipId: membership.id, organizationId, userId: targetUserId });
+  }
+  return { membership, membershipAction, membershipWasActive, activeRoles, rolesToActivate, rolesToDeactivate };
 }
 
 function invalidRoleDenial(roleValidationError, requestedRoles) {
@@ -650,69 +695,14 @@ export function createOrgAssignmentService({
             }
 
             const requestedRoles = authorizedResources.roles;
-            let membership = liveContext.assignmentTarget.membership;
-            const existingRoleRows = liveContext.assignmentTarget.roleRows;
-            const activeRoles = new Set(existingRoleRows.filter((row) => row.status === 'active').map((row) => row.role_code));
-            const rolesToActivate = requestedRoles.filter((role) => !activeRoles.has(role));
-            const membershipWasActive = membership?.status === 'active';
-            const rolesToDeactivate = membership?.status === 'revoked'
-              ? existingRoleRows.filter((row) => row.status === 'active' && !requestedRoles.includes(row.role_code))
-              : [];
-            if (membershipWasActive && rolesToActivate.length === 0) throw duplicateAssignment();
-            assertOrgRoleSet([...(membershipWasActive ? activeRoles : []), ...requestedRoles]);
-            await assertNotOwnAppointer(tx, { organizationId: liveContext.orgScope.requestedOrgId, actorUserId: authContext.userId, targetUserId: target.id }, repository);
-
-            let membershipAction;
-            if (!membership) {
-              const insertResult = await repository.insertOrgMembership(tx, {
-                userId: target.id,
-                organizationId: liveContext.orgScope.requestedOrgId,
-                assignedByUserId: authContext.userId,
-                explicitDefaults: true,
-              });
-              membership = { id: insertResult.insertId, status: 'active' };
-              membershipAction = 'created';
-            } else if (membership.status === 'revoked') {
-              await repository.reactivateOrgMembership(tx, {
-                membershipId: membership.id,
-                organizationId: liveContext.orgScope.requestedOrgId,
-                userId: target.id,
-                assignedByUserId: authContext.userId,
-              });
-              membershipAction = 'reactivated';
-            } else {
-              membershipAction = rolesToActivate.length > 0 ? 'roles_added' : 'unchanged';
-            }
-
-            if (rolesToActivate.includes('employer')) await revokeAllShares(tx, { membershipId: membership.id, actorUserId: authContext.userId }, repository);
-            const existingRolesByCode = new Map(existingRoleRows.map((row) => [row.role_code, row]));
-            for (const roleRow of rolesToDeactivate) {
-              await repository.revokeMembershipRoleById(tx, { roleId: roleRow.id, actorUserId: authContext.userId });
-            }
-            for (const role of rolesToActivate) {
-              const existingRole = existingRolesByCode.get(role);
-              if (existingRole) {
-                await repository.reactivateMembershipRoleById(tx, { roleId: existingRole.id, actorUserId: authContext.userId });
-              } else {
-                await repository.insertMembershipRole(tx, {
-                  membershipId: membership.id,
-                  roleCode: role,
-                  assignedByUserId: authContext.userId,
-                });
-              }
-              await repository.ensureOnboardingProgress(tx, {
-                userId: target.id,
-                programKey: `learnloop-core:org:${liveContext.orgScope.requestedOrgId}:${role}`,
-              });
-            }
-
-            if (membership && membership.status === 'active' && rolesToActivate.length > 0 && membershipWasActive) {
-              await repository.incrementOrgMembershipPermissionVersion(tx, {
-                membershipId: membership.id,
-                organizationId: liveContext.orgScope.requestedOrgId,
-                userId: target.id,
-              });
-            }
+            const { membership, membershipAction, membershipWasActive, activeRoles, rolesToActivate, rolesToDeactivate } = await grantOrgRoles(tx, {
+              organizationId: liveContext.orgScope.requestedOrgId,
+              actorUserId: authContext.userId,
+              targetUserId: target.id,
+              membership: liveContext.assignmentTarget.membership,
+              roleRows: liveContext.assignmentTarget.roleRows,
+              requestedRoles,
+            }, repository);
 
             await notifier.notify(tx, {
               event: membershipWasActive ? 'ORG_ROLES_CHANGED' : 'ORG_MEMBER_ADDED',

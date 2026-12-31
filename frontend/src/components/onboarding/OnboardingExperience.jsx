@@ -447,6 +447,8 @@ export default function OnboardingExperience() {
     && !showCompletion
     && !pausedInSession
     && visibleData.shouldAutoStart === true
+    // An invitation is a question to answer first; the welcome waits for the next page.
+    && location.pathname !== '/invitations'
     && (visibleData.onboardingStatus === 'PENDING' || visibleData.onboardingStatus === 'IN_PROGRESS'),
   );
 

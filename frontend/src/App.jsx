@@ -26,6 +26,8 @@ const ResetPasswordPage = lazy(ahead(() => import('./pages/ResetPasswordPage.jsx
 const AccountSettingsPage = lazy(ahead(() => import('./pages/AccountSettingsPage.jsx')));
 const AccountSuspendedPage = lazy(ahead(() => import('./pages/AccountSuspendedPage.jsx')));
 const OrgMemberAssignmentPage = lazy(ahead(() => import('./pages/OrgMemberAssignmentPage.jsx')));
+const OrganizationSettingsPage = lazy(ahead(() => import('./pages/OrganizationSettingsPage.jsx')));
+const InvitationPage = lazy(ahead(() => import('./pages/InvitationPage.jsx')));
 const PlatformOrganizationsPage = lazy(ahead(() => import('./pages/PlatformOrganizationsPage.jsx')));
 const PlatformUsersPage = lazy(ahead(() => import('./pages/PlatformUsersPage.jsx')));
 const AuditLogViewerPage = lazy(ahead(() => import('./pages/AuditLogViewerPage.jsx')));
@@ -129,6 +131,8 @@ function RouteTree() {
         <Routes location={location}>
         <Route path="/" element={<RootRedirect />} />
         <Route path="/account-suspended" element={<AccountSuspendedPage />} />
+        {/* Outside both guards: the invited person may or may not have an account yet. */}
+        <Route path="/invitations" element={<InvitationPage />} />
         <Route element={<GuestOnlyRoute />}>
           <Route element={<AuthLayout />}>
             <Route path="/login" element={<LoginPage />} />
@@ -161,6 +165,7 @@ function RouteTree() {
             <Route path="/orgs/:orgId/shared-journals" element={<SharedJournalsInboxPage />} />
             <Route path="/orgs/:orgId/shared-journals/:journalId" element={<SharedJournalPage />} />
             <Route path="/orgs/:orgId/admin/members" element={<OrgMemberAssignmentPage />} />
+            <Route path="/orgs/:orgId/admin/settings" element={<OrganizationSettingsPage />} />
             <Route path="/orgs/:orgId/admin/audit-logs" element={<AuditLogViewerPage scope="organization" />} />
             <Route path="/platform-admin/orgs" element={<PlatformOrganizationsPage />} />
             <Route path="/platform-admin/users" element={<PlatformUsersPage />} />

@@ -77,4 +77,17 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   PLATFORM_ROLE_REQUEST_DECIDED: event(['roleCode', 'action', 'status']),
   PLATFORM_ROLE_GRANTED: event(['roleCode']),
   PLATFORM_ROLE_REVOKED: event(['roleCode']),
+  // An invitation somebody sent was taken up or turned down.
+  ORG_INVITATION_ACCEPTED: event(['roles']),
+  ORG_INVITATION_DECLINED: event(),
 });
+
+/** Notices a person may turn off. Anything about the account, roles or a decision on their own work is not listed. */
+export const OPTIONAL_CATEGORIES = Object.freeze({
+  community_activity: Object.freeze(['GROUP_COMMENT_RECEIVED', 'GROUP_ARCHIVED', 'GROUP_RESTORED', 'REPORT_HANDLED']),
+  organization_updates: Object.freeze(['PROPOSAL_UPDATED', 'PROPOSAL_DONE', 'OUTCOME_PUBLISHED']),
+  assessment_reminders: Object.freeze(['ASSESSMENT_DUE_SOON']),
+  review_queue: Object.freeze(['ASSESSMENT_WAITING_REVIEW', 'EVIDENCE_WAITING', 'PROPOSAL_WAITING']),
+});
+
+export const categoryOfEvent = (name) => Object.keys(OPTIONAL_CATEGORIES).find((code) => OPTIONAL_CATEGORIES[code].includes(name)) ?? null;

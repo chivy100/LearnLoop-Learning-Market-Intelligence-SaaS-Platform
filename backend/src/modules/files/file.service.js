@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { AppError } from '../../shared/errors/app-error.js';
 import { prepareUpload } from './file-inspection.js';
 import { createFileRepository } from './file.repository.js';
+import { assertStorageFree } from '../organization/limits.js';
 
 export const USER_STORAGE_BYTES = 200 * 1024 * 1024;
 export const UNUSED_FILE_DAYS = 30;
@@ -66,6 +67,7 @@ export function createFileService({ dbGateway, storage, scanner = null, acceptUn
           const user = await repository.lockUploader(tx, ownerUserId);
           if (user?.status !== 'active') throw fail(403, 'FORBIDDEN', 'Account is not active');
           if (await repository.usedBytes(tx, ownerUserId) + file.byteSize > USER_STORAGE_BYTES) throw fail(409, 'STORAGE_LIMIT_REACHED', 'Your file storage is full', 'file');
+          if (organizationId !== null) await assertStorageFree(tx, organizationId, file.byteSize);
           await repository.insert(tx, file);
         });
       } catch (error) {

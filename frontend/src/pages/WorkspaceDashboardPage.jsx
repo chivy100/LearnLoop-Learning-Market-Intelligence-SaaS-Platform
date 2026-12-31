@@ -21,11 +21,12 @@ import { offersOrgPage } from '../auth/page-access.js';
 import { getDashboardMeta, resolveDashboardArchetype, teaches, employerOnly } from './dashboard-model.js';
 import LearnerDashboard from '../features/dashboard/LearnerDashboard.jsx';
 import OrgAdminDashboard from '../features/dashboard/OrgAdminDashboard.jsx';
+import OrganizationCard from '../features/organization/OrganizationCard.jsx';
 import InstructorDashboard from '../features/dashboard/InstructorDashboard.jsx';
 import EmployerDashboard from '../features/dashboard/EmployerDashboard.jsx';
 import PlatformDashboard from '../features/dashboard/PlatformDashboard.jsx';
 
-export default function WorkspaceDashboardPage() {
+function WorkspaceDashboard() {
   const { user, platformRoles = [], orgContexts = [], activeOrganizationPublicId } = useAuth();
   const noGapAnalysis = employerOnly(orgContexts);
   const activeContext = useMemo(
@@ -255,5 +256,15 @@ export default function WorkspaceDashboardPage() {
       partialError={partialError}
       setReloadTick={setReloadTick}
     />
+  );
+}
+
+export default function WorkspaceDashboardPage() {
+  const { activeOrganizationPublicId } = useAuth();
+  return (
+    <div className="grid gap-5">
+      <WorkspaceDashboard />
+      {activeOrganizationPublicId && <OrganizationCard organizationPublicId={activeOrganizationPublicId} />}
+    </div>
   );
 }

@@ -3461,8 +3461,8 @@ test('[PURE UNIT & IN-MEMORY MOCK HTTP] Default 23 isolated stores including Per
   // 1. Verify default createAuthRateLimiters creates 23 independent BoundedMemoryStores (10,000 maxEntries each)
   const defaultLimiters = createAuthRateLimiters();
   try {
-    assert.equal(defaultLimiters.trackedStores.length, 37);
-    assert.equal(new Set(defaultLimiters.trackedStores).size, 37);
+    assert.equal(defaultLimiters.trackedStores.length, 39);
+    assert.equal(new Set(defaultLimiters.trackedStores).size, 39);
     for (const store of defaultLimiters.trackedStores) {
       assert.equal(store instanceof BoundedMemoryStore, true);
       assert.equal(store.maxEntries, 10_000);

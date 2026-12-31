@@ -18,6 +18,7 @@ import { intlLocale, t } from '../i18n/locale.js';
 import { ORG_ROLE_LABELS_VI } from '../i18n/vi.js';
 import PageHeader from '../components/ui/page-header.jsx';
 import OrgAdminRoster from '../features/platform/OrgAdminRoster.jsx';
+import OrgLimitsPanel from '../features/platform/OrgLimitsPanel.jsx';
 import RecipientPicker from '../components/RecipientPicker.jsx';
 import { useAccountSearch } from '../features/platform/useAccountSearch.js';
 import Toast from '../components/ui/toast.jsx';
@@ -242,6 +243,8 @@ export default function PlatformOrganizationsPage() {
           </form>
 
           <OrgAdminRoster key={selectedOrg.organizationPublicId} organization={selectedOrg} listAdmins={listPlatformOrgAdmins} removeAdmin={removePlatformOrgAdmin} listSuccessors={listClosureSuccessors} onChanged={() => reload()} />
+
+          <OrgLimitsPanel key={`limits-${selectedOrg.organizationPublicId}`} organizationPublicId={selectedOrg.organizationPublicId} />
 
           {statusAction && (
             <form className="grid gap-3 rounded-xl border border-hairline bg-surface p-4 sm:grid-cols-2" onSubmit={handleStatusChange} aria-busy={actionBusy}>

@@ -2944,3 +2944,12 @@ a[href]:not(.button, .ll-hero-primary, .ll-hero-secondary):active { filter: brig
 
 /* A hidden input or text box keeps its one-pixel size inside a field, or it would widen the dialog around it. */
 .field input[type="file"].sr-only, input[type="file"].sr-only, .field textarea.sr-only { width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; }
+
+/* Seats and storage against a limit. */
+.ll-meter { appearance: none; width: 100%; height: 0.5rem; border: 0; border-radius: 999px; overflow: hidden; background: var(--color-subtle, #eef2f1); }
+.ll-meter::-webkit-progress-bar { background: var(--color-subtle, #eef2f1); }
+.ll-meter::-webkit-progress-value { background: var(--color-primary, #1f5a5e); transition: width 240ms ease; }
+.ll-meter::-moz-progress-bar { background: var(--color-primary, #1f5a5e); }
+.ll-meter[data-full]::-webkit-progress-value { background: var(--color-danger, #b3412e); }
+.ll-meter[data-full]::-moz-progress-bar { background: var(--color-danger, #b3412e); }
+@media (prefers-reduced-motion: reduce) { .ll-meter::-webkit-progress-value { transition: none; } }

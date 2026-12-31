@@ -12,6 +12,12 @@ export function createNotificationController({ notificationService, now = () => 
     async summary(req, res) {
       return send(req, res, await notificationService.summary({ authContext: req.auth }));
     },
+    async preferences(req, res) {
+      return send(req, res, await notificationService.preferences({ authContext: req.auth }));
+    },
+    async savePreferences(req, res) {
+      return send(req, res, await notificationService.savePreferences({ authContext: req.auth, muted: req.body.muted }));
+    },
     async markRead(req, res) {
       return send(req, res, await notificationService.markRead({ authContext: req.auth, ...req.body }));
     },

@@ -3,7 +3,7 @@ import { DEFAULT_JSON_BODY_LIMIT_BYTES } from '../../config/env.js';
 import { jsonParseErrorMapper, requireJsonContentType } from '../../http/error-handler.js';
 import { validate } from '../../http/middleware/validate.js';
 import { createNotificationController } from './notification.controller.js';
-import { notificationReadRequest } from './notification.schemas.js';
+import { notificationPreferencesRequest, notificationReadRequest } from './notification.schemas.js';
 
 /** `/api/v1/me/notifications`: the signed-in person's own notices. */
 export function createNotificationRouter({ notificationService, authenticateMiddleware, jsonBodyLimit = DEFAULT_JSON_BODY_LIMIT_BYTES, now = () => new Date() } = {}) {
@@ -13,6 +13,16 @@ export function createNotificationRouter({ notificationService, authenticateMidd
 
   router.get('/', authenticateMiddleware, controller.list);
   router.get('/summary', authenticateMiddleware, controller.summary);
+  router.get('/preferences', authenticateMiddleware, controller.preferences);
+  router.put(
+    '/preferences',
+    authenticateMiddleware,
+    requireJsonContentType,
+    express.json({ limit: jsonBodyLimit, strict: true }),
+    jsonParseErrorMapper,
+    validate({ body: notificationPreferencesRequest }),
+    controller.savePreferences,
+  );
   router.post(
     '/read',
     authenticateMiddleware,

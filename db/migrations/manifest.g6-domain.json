@@ -455,6 +455,17 @@
       "reason": "Profiles with pictures and per-part visibility; post attachments, tags, bookmarks, drafts and member reports"
     },
     {
+      "id": "034_saas_foundation",
+      "kind": "migration",
+      "file": "034_saas_foundation.sql",
+      "status": "ACTIVE",
+      "sha256": "e2e7d3c3190cff1b4c718fe8029518e43118d5879bb0498290e6f0ff1237228c",
+      "dependsOn": [
+        "033_profiles_and_posts"
+      ],
+      "reason": "Invitations, organization settings, limits and notification preferences"
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

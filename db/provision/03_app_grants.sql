@@ -72,6 +72,9 @@ GRANT SELECT, INSERT, UPDATE ON learnloop_dev.membership_scoped_shares TO 'learn
 GRANT SELECT, INSERT ON learnloop_dev.moderation_actions TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.org_memberships TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.organizations TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.org_invitations TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.organization_limits TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON learnloop_dev.notification_mutes TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.platform_role_grants TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.post_comments TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.programs TO 'learnloop_app'@'localhost';

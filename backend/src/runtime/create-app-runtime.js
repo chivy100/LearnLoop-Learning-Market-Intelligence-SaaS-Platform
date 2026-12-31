@@ -105,6 +105,9 @@ import { createLocalOllamaClient, DEFAULT_OLLAMA_MIN_FREE_RAM_BYTES, DEFAULT_OLL
 import { createLocalOllamaAiUc01Adapter } from '../modules/ai-governance-gateway/ollama-uc01-adapter.js';
 import { createGroundedDeterministicAiUc01Adapter } from '../modules/ai-governance-gateway/uc01-deterministic-fixtures.js';
 import { createNotificationRouter } from '../modules/notifications/notification.routes.js';
+import { createInvitationService } from '../modules/organization/invitations.service.js';
+import { createOrganizationSettingsService } from '../modules/organization/settings.service.js';
+import { createInvitationResponseRouter, createOrganizationLimitsRouter, createOrganizationRouter } from '../modules/organization/organization.routes.js';
 import { createNotificationService } from '../modules/notifications/notification.service.js';
 import { createOnboardingRepository } from '../modules/onboarding/onboarding.repository.js';
 import { createOnboardingService } from '../modules/onboarding/onboarding.service.js';
@@ -249,6 +252,12 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
     logger,
     accountClosureParticipants: composedAccountClosureParticipants,
   });
+  const organizationSettingsService = createOrganizationSettingsService({ coordinator, dbGateway, fileService });
+  const invitationService = createInvitationService({ coordinator, dbGateway, mailer: resolvedMailer, logger });
+  fileService.allow('org_logo', organizationSettingsService.mayOpenLogo);
+  const organizationRouter = createOrganizationRouter({ invitationService, settingsService: organizationSettingsService, authenticateMiddleware, rateLimiters, jsonBodyLimit: config.JSON_BODY_LIMIT_BYTES, now });
+  const invitationResponseRouter = createInvitationResponseRouter({ invitationService, authenticateMiddleware, rateLimiters, jsonBodyLimit: config.JSON_BODY_LIMIT_BYTES, now });
+  const organizationLimitsRouter = createOrganizationLimitsRouter({ settingsService: organizationSettingsService, authenticateMiddleware, rateLimiters, jsonBodyLimit: config.JSON_BODY_LIMIT_BYTES, now });
   const livePlatformAdminActorLimiter = createLivePlatformAdminActorLimiter({
     coordinator,
     actorLimiter: rateLimiters.platformAdminActorLimiter,
@@ -550,6 +559,9 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
       app.use('/api/v1/me/mfa', mfaRouter);
       app.use('/api/v1/me', meContextsRouter);
       app.use('/api/v1/files', fileRouter);
+      app.use('/api/v1/invitations', invitationResponseRouter);
+      app.use('/api/v1/admin', organizationLimitsRouter);
+      app.use('/api/v1/orgs', organizationRouter);
       app.use('/api/v1/orgs', router);
       app.use('/api/v1/admin/market/data-sources', marketSourceRouter);
       app.use('/api/v1/admin/market/import-batches', marketImportBatchRouter);

@@ -1,4 +1,4 @@
-import { NOTIFICATION_EVENTS } from './notification.catalog.js';
+import { NOTIFICATION_EVENTS, categoryOfEvent } from './notification.catalog.js';
 import { createNotificationRepository } from './notification.repository.js';
 
 const MAX_TEXT = 300;
@@ -36,7 +36,9 @@ export function createNotificationWriter({ repository = createNotificationReposi
       const told = NOTIFICATION_EVENTS[event].once
         ? new Set(await repository.findUsersWithUnread(tx, { userIds: recipients, event, subjectRef: subject }))
         : new Set();
-      const userIds = recipients.filter((id) => !told.has(id));
+      const category = categoryOfEvent(event);
+      const muted = category ? new Set(await repository.findUsersWithMuted(tx, { userIds: recipients, category })) : new Set();
+      const userIds = recipients.filter((id) => !told.has(id) && !muted.has(id));
       if (userIds.length === 0) return 0;
       return repository.insertForUsers(tx, { userIds, organizationId, event, subjectRef: subject, params: safeParams });
     },

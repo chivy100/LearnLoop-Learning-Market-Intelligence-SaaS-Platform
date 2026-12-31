@@ -40,6 +40,7 @@ Tài liệu này liệt kê 38 tài khoản mẫu, dữ liệu đi kèm và các
 | Hỗ trợ học tập | Yêu cầu ở đủ các trạng thái | Người học: `learner-a01` đến `a06`; người xử lý: `instructor`, `mentor`, `org-admin` |
 | Phân tích giáo dục | Cơ cấu đào tạo, số liệu 2 tháng đã chốt, đề xuất cải tiến, mục "Bạn nói – Chúng tôi thực hiện" | `org-admin`, `instructor`; `employer` chỉ xem hai mục tổ chức đã chia sẻ |
 | Cộng đồng | Nhóm công khai, cần chấp thuận và nội bộ; bài viết (thẻ, ảnh, PDF, bản nháp, lưu bài), bình luận, báo cáo nội dung và báo cáo thành viên (khách chỉ thấy tên nhóm công khai, đăng nhập mới đọc được bài) | `learner-a02`, `mentor`, `group-mod`, `platform-mod` |
+| Lời mời, cài đặt, hạn mức | Chưa có dữ liệu mẫu; mời một email mới, rồi đăng ký và đăng nhập bằng đúng email đó để nhận | Mời và cài đặt: `org-admin`. Hạn mức: `platform-admin` |
 | Nhật ký kiểm toán | Hoạt động mẫu | `org-admin`, `platform-admin` |
 
 Tài khoản như `learner-a07` để trống hồ sơ cá nhân, dùng để thử trải nghiệm của người mới.

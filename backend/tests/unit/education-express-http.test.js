@@ -126,7 +126,7 @@ function createInMemoryEducationStore() {
 
       const tx = {
         async execute(sql, params = []) {
-          if (/user_notifications/i.test(sql)) return [/^\s*SELECT/i.test(sql) ? [] : { affectedRows: 1 }];
+          if (/user_notifications|notification_mutes/i.test(sql)) return [/^\s*SELECT/i.test(sql) ? [] : { affectedRows: 1 }];
           if (/SELECT om\.user_id FROM org_memberships om/i.test(sql)) return [[{ user_id: 1 }]];
           if (/FROM proposal_updates pu JOIN users/i.test(sql)) return [[]];
           if (/SELECT id, display_name FROM users WHERE id IN/i.test(sql)) return [[]];

@@ -30,7 +30,7 @@ export async function startJourney(t, { env = {} } = {}) {
 
   const mails = [];
   const collect = (kind) => async (payload) => { mails.push({ kind, ...payload }); return { accepted: true, mode: 'test' }; };
-  const runtime = createServerRuntime({ rawEnv, mailer: { mode: 'test', sendVerificationEmail: collect('verify'), sendPasswordResetEmail: collect('reset'), sendPasswordChangedEmail: collect('changed') } });
+  const runtime = createServerRuntime({ rawEnv, mailer: { mode: 'test', sendVerificationEmail: collect('verify'), sendPasswordResetEmail: collect('reset'), sendPasswordChangedEmail: collect('changed'), sendInvitationEmail: collect('invite') } });
   await new Promise((resolve) => { runtime.server.listen(0, '127.0.0.1', resolve); });
   const { port } = runtime.server.address();
   const db = createDbGateway({ config });

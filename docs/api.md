@@ -149,6 +149,25 @@ Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop.
 
 > **Lưu ý hành vi Audit Viewer:** Hai endpoint có allowlist tách biệt hoàn toàn giữa Platform và Organization; backend là nguồn quyết định cuối cùng (dropdown UI đồng bộ 1:1 với allowlist tương ứng). `PLATFORM_ACTION_CODES` bao gồm các sự kiện quản trị org, bảo mật xác thực (`AUTH_*`), quản trị nền tảng (trên giao diện và bằng công cụ dòng lệnh), vòng đời tài khoản, truy cập đặc biệt hỗ trợ (chỉ metadata), quản trị nguồn/import Market và quản trị Taxonomy. Các sự kiện nghiệp vụ `COMMUNITY_*`, `EDU_*`, `GROWTH_*` và `SUPPORT_*` của người gửi/xử lý case vẫn bị từ chối mặc định (không hiển thị trên Audit Viewer).
 
+### 3.3a. Lời mời, cài đặt và hạn mức tổ chức
+
+| Method | Path | Role | Mô tả |
+|---|---|---|---|
+| `GET` | `/api/v1/orgs/:orgId/invitations` | `org_admin` | Lời mời đã gửi, có trạng thái `pending`, `accepted`, `declined`, `revoked`, `expired` (`limit`, `offset`) |
+| `POST` | `/api/v1/orgs/:orgId/invitations` | `org_admin` (giới hạn tần suất) | Mời bằng email (`email`, `roles`, `reason`). Trả `token` **một lần** và `emailSent`; máy chủ chỉ lưu dạng băm, hạn 7 ngày. `403 SELF_ASSIGNMENT_FORBIDDEN`, `409 INVITATION_PENDING`, `409 DUPLICATE_MEMBERSHIP`, `409 SEAT_LIMIT_REACHED` |
+| `POST` | `/api/v1/orgs/:orgId/invitations/:invitationId/resend` | `org_admin` | Cấp mã mới, gia hạn 7 ngày; mã cũ hết hiệu lực |
+| `POST` | `/api/v1/orgs/:orgId/invitations/:invitationId/revoke` | `org_admin` | Thu hồi lời mời đang chờ |
+| `POST` | `/api/v1/invitations/preview` | Đã đăng nhập | Xem lời mời theo `token`. Email khác chỉ nhận `{ emailMatches: false }` |
+| `POST` | `/api/v1/invitations/accept` | Đúng email được mời | Kiểm lại tổ chức, người mời, vai trò và số chỗ rồi mới thêm thành viên. Lời mời không còn dùng được trả `410 INVITATION_NOT_USABLE` |
+| `POST` | `/api/v1/invitations/decline` | Đúng email được mời | Từ chối |
+| `GET` | `/api/v1/orgs/:orgId/profile` | Thành viên | Tên, giới thiệu, email liên hệ, trang web, logo |
+| `GET` | `/api/v1/orgs/:orgId/usage` | `org_admin` | Số chỗ và dung lượng đang dùng so với hạn mức |
+| `PUT` | `/api/v1/orgs/:orgId/settings` | `org_admin` | Sửa `description`, `contactEmail`, `websiteUrl` (chỉ `http`, `https`); chuỗi rỗng là xóa |
+| `POST`, `DELETE` | `/api/v1/orgs/:orgId/logo` | `org_admin` | Đổi (ảnh tối đa 5 MB, `multipart/form-data`) hoặc gỡ logo |
+| `GET`, `PUT` | `/api/v1/admin/orgs/:orgId/limits` | `platform_admin` | Xem hoặc đặt `seatLimit`, `storageLimitMb` (`null` là không giới hạn), cần `reason` và `stepUpPassword`; không đặt được cho tổ chức mình là thành viên |
+
+Hết hạn mức chỉ chặn việc thêm mới (`409 SEAT_LIMIT_REACHED`, `409 ORG_STORAGE_LIMIT_REACHED`); dữ liệu đang có vẫn dùng bình thường.
+
 ### 3.4. Market Intelligence & AI Governance
 | Method | Path | Auth / Role | Mô tả |
 |---|---|---|---|
@@ -286,11 +305,14 @@ Bước hướng dẫn mở một trang của tổ chức (đường dẫn có `
 
 Mỗi mục có `id`, `event`, `params`, `organization` (`publicId`, `name`, hoặc `null`), `createdAt`, `read`. Giao diện dịch `event` sang câu chữ; máy chủ không gửi câu có sẵn. V1 không gửi email cho các sự kiện này.
 
+`GET /me/notifications/preferences` trả các loại được phép tắt (`community_activity`, `organization_updates`, `assessment_reminders`, `review_queue`) kèm `muted`; `PUT` cùng đường dẫn với `{ "muted": ["review_queue"] }` lưu lựa chọn. Thông báo về tài khoản, vai trò, tư cách thành viên và kết quả của chính người nhận luôn được gửi.
+
 `POST /me/notifications/read` nhận **một** trong hai dạng: `{ "ids": ["12", "15"] }` (1–100 mục) hoặc `{ "upToId": "15" }` (mọi mục tới mục này). Mục của người khác bị bỏ qua, không báo lỗi. Thông báo được giữ 180 ngày.
 
 | Nhóm `event` | Người nhận |
 |---|---|
 | `ORG_MEMBER_ADDED`, `ORG_ROLES_CHANGED`, `ORG_MEMBER_REMOVED`, `ORG_SHARE_GRANTED`, `ORG_SHARE_REVOKED` | Thành viên bị tác động |
+| `ORG_INVITATION_ACCEPTED`, `ORG_INVITATION_DECLINED` | Quản trị tổ chức đã gửi lời mời |
 | `COHORT_JOINED`, `COHORT_REMOVED`, `COHORT_STAFF_ASSIGNED`, `COHORT_STAFF_REMOVED` | Người học hoặc người phụ trách khóa |
 | `SUPPORT_CASE_ASSIGNED`, `SUPPORT_CASE_REASSIGNED`, `SUPPORT_CASE_CLOSED` | Người xử lý phản hồi |
 | `SUPPORT_IDENTITY_REQUEST_WAITING`, `SUPPORT_IDENTITY_REQUEST_CLOSED` | Quản trị viên nền tảng; người đã đề nghị |
@@ -660,6 +682,8 @@ Trả về `201`:
 | GET | `/api/v1/admin/moderation-queue` |
 | GET | `/api/v1/admin/orgs` |
 | POST | `/api/v1/admin/orgs` |
+| GET | `/api/v1/admin/orgs/:orgId/limits` |
+| PUT | `/api/v1/admin/orgs/:orgId/limits` |
 | GET | `/api/v1/admin/orgs/:orgId/org-admins` |
 | POST | `/api/v1/admin/orgs/:orgId/org-admins` |
 | POST | `/api/v1/admin/orgs/:orgId/org-admins/revoke` |
@@ -775,6 +799,9 @@ Trả về `201`:
 | DELETE | `/api/v1/growth/skills/:userSkillId/evidences/:evidenceId/share` |
 | POST | `/api/v1/growth/skills/:userSkillId/evidences/:evidenceId/share` |
 | GET | `/api/v1/healthz` |
+| POST | `/api/v1/invitations/accept` |
+| POST | `/api/v1/invitations/decline` |
+| POST | `/api/v1/invitations/preview` |
 | GET | `/api/v1/market/jobs` |
 | GET | `/api/v1/market/jobs/:jobId` |
 | GET | `/api/v1/market/reports` |
@@ -799,6 +826,8 @@ Trả về `201`:
 | POST | `/api/v1/me/mfa/recovery-codes` |
 | POST | `/api/v1/me/mfa/setup` |
 | GET | `/api/v1/me/notifications` |
+| GET | `/api/v1/me/notifications/preferences` |
+| PUT | `/api/v1/me/notifications/preferences` |
 | POST | `/api/v1/me/notifications/read` |
 | GET | `/api/v1/me/notifications/summary` |
 | GET | `/api/v1/onboarding/active` |
@@ -875,6 +904,12 @@ Trả về `201`:
 | POST | `/api/v1/orgs/:orgId/improvement-proposals/:proposalId/owner` |
 | POST | `/api/v1/orgs/:orgId/improvement-proposals/:proposalId/progress` |
 | POST | `/api/v1/orgs/:orgId/improvement-proposals/:proposalId/reviews` |
+| GET | `/api/v1/orgs/:orgId/invitations` |
+| POST | `/api/v1/orgs/:orgId/invitations` |
+| POST | `/api/v1/orgs/:orgId/invitations/:invitationId/resend` |
+| POST | `/api/v1/orgs/:orgId/invitations/:invitationId/revoke` |
+| DELETE | `/api/v1/orgs/:orgId/logo` |
+| POST | `/api/v1/orgs/:orgId/logo` |
 | GET | `/api/v1/orgs/:orgId/members` |
 | POST | `/api/v1/orgs/:orgId/members` |
 | DELETE | `/api/v1/orgs/:orgId/members/:membershipId` |
@@ -886,9 +921,11 @@ Trả về `201`:
 | POST | `/api/v1/orgs/:orgId/members/me/leave` |
 | GET | `/api/v1/orgs/:orgId/ownerless-groups` |
 | POST | `/api/v1/orgs/:orgId/ownerless-groups/:groupId/owner` |
+| GET | `/api/v1/orgs/:orgId/profile` |
 | GET | `/api/v1/orgs/:orgId/pulses` |
 | POST | `/api/v1/orgs/:orgId/pulses` |
 | GET | `/api/v1/orgs/:orgId/recipients` |
+| PUT | `/api/v1/orgs/:orgId/settings` |
 | GET | `/api/v1/orgs/:orgId/shared-journals` |
 | GET | `/api/v1/orgs/:orgId/shared-journals/:journalId` |
 | GET | `/api/v1/orgs/:orgId/support-cases` |
@@ -897,6 +934,7 @@ Trả về `201`:
 | POST | `/api/v1/orgs/:orgId/support-cases/:caseRef/identity-requests` |
 | POST | `/api/v1/orgs/:orgId/support-cases/:caseRef/responses` |
 | POST | `/api/v1/orgs/:orgId/support-cases/:caseRef/transition` |
+| GET | `/api/v1/orgs/:orgId/usage` |
 | GET | `/api/v1/orgs/:orgId/you-said-we-did` |
 | POST | `/api/v1/orgs/:orgId/you-said-we-did` |
 | PATCH | `/api/v1/orgs/:orgId/you-said-we-did/:itemId` |

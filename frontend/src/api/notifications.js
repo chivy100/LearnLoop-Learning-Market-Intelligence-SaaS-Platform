@@ -13,3 +13,6 @@ export async function listNotifications({ before = null, unreadOnly = false, sig
 
 /** Marks some notices, or everything up to one of them, and answers with the new counts. */
 export const markNotificationsRead = (selection) => apiClient.post(`${PATH}/read`, selection).then(dataOf);
+
+export const getNotificationPreferences = () => apiClient.get(`${PATH}/preferences`).then(dataOf);
+export const saveNotificationPreferences = (muted) => apiClient.put(`${PATH}/preferences`, { muted }).then(dataOf);
