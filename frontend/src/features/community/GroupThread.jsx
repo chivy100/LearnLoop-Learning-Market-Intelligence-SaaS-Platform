@@ -2,17 +2,17 @@ import { useState } from 'react';
 import ListControls from '../../components/ui/list-controls.jsx';
 import StatusNotice from '../../components/ui/status-notice.jsx';
 import EmptyState from '../../components/ui/empty-state.jsx';
-import { Flag, MessageSquarePlus, MessageSquareText, ShieldCheck } from 'lucide-react';
+import { Bookmark, Flag, MessageSquarePlus, MessageSquareText, ShieldCheck } from 'lucide-react';
 import { t } from '../../i18n/locale.js';
 import Button from '../../components/ui/button.jsx';
 import { Link, useNavigate } from 'react-router-dom';
-import { cleanSyntheticTitle, getInitials } from '../../components/ui/display-hygiene.js';
-import { REACTION_OPTIONS, isReactionPressed } from '../../api/community-reaction.js';
+import { cleanSyntheticTitle } from '../../components/ui/display-hygiene.js';
 import { communityApi } from '../../api/community.js';
 import GroupActionDialog from './GroupActionDialog.jsx';
 import GroupMembers from './GroupMembers.jsx';
 import JoinGroupButton from './JoinGroupButton.jsx';
-import { REACTION_LABELS, formatTimestamp, isSameNameRefusal, visibilityLabel } from './community-shared.js';
+import PostCard from './PostCard.jsx';
+import { isSameNameRefusal, visibilityLabel } from './community-shared.js';
 
 export default function GroupThread({
   GroupVisIcon,
@@ -22,14 +22,16 @@ export default function GroupThread({
   form,
   group,
   groupId,
-  handleReactionToggle,
+  onReact,
+  onBookmark,
+  bookmarkingId,
+  tags,
   joinRequests,
   memberList,
   members,
   onActionDone,
   onlyPostId,
   postList,
-  reactingPostKeys,
   set,
   setComposerOpen,
   setExpandedCommentsPostId,
@@ -37,6 +39,7 @@ export default function GroupThread({
   setNotice,
   setReportDetails,
   setReportReason,
+  setReportAbout,
   setReportTarget,
   setRoleDialog,
   setShowModerators,
@@ -66,14 +69,14 @@ export default function GroupThread({
           type="button"
           className={className}
           aria-label={type === 'post' ? t('Báo cáo bài viết') : t('Báo cáo bình luận')}
-          onClick={() => { setReportTarget({ type, id: item.id }); setReportReason(''); setReportDetails(''); }}
+          onClick={() => { setReportTarget({ type, id: item.id, authorPublicId: item.authorPublicId, authorName: item.authorDisplayName }); setReportAbout('content'); setReportReason(''); setReportDetails(''); }}
         >
           {type === 'post' && <Flag size={13} aria-hidden="true" />}
           <span className={type === 'post' ? 'sr-only sm:not-sr-only' : undefined}>{t('Báo cáo')}</span>
         </button>
       );
     }
-    const content = { type, id: item.id, title: item.title, body: item.body };
+    const content = { type, id: item.id, title: item.title, body: item.body, tags: item.tags, files: item.files };
     return (
       <>
         <button type="button" className={className} aria-label={type === 'post' ? t('Sửa bài viết') : t('Sửa bình luận')} onClick={() => setRequest({ kind: 'edit', content })}>{t('Sửa')}</button>
@@ -85,6 +88,7 @@ export default function GroupThread({
   const nameLink = (publicId, name) => (status === 'authenticated' && publicId
     ? <Link className="text-inherit hover:underline" to={`/profiles/${publicId}`}>{name}</Link>
     : name);
+  const filtered = Boolean(postList.q) || Object.values(postList.filters).some(Boolean);
   const [groupEdit, setGroupEdit] = useState(null);
   const [sameName, setSameName] = useState(false);
   const canLeave = status === 'authenticated' && ['member', 'group_moderator'].includes(group?.viewerRoleCode);
@@ -129,14 +133,24 @@ export default function GroupThread({
             <Link className="button button-secondary" to={`/community/groups/${encodeURIComponent(groupId)}`}>{t('Xem tất cả bài viết')}</Link>
           </div>
         ) : (
-          <ListControls list={postList} label={t('Tìm trong thảo luận')} filters={[['postType', t('Loại bài viết'), { discussion: t('Thảo luận'), q_and_a: t('Hỏi & đáp (Q&A)') }]]} sorts={[['createdAt', t('Thời điểm tạo')], ['title', t('Tiêu đề')]]} pagination={thread.pagination} />
+          <ListControls
+            list={postList}
+            label={t('Tìm trong thảo luận')}
+            filters={[
+              ['postType', t('Loại bài viết'), { discussion: t('Thảo luận'), q_and_a: t('Hỏi & đáp (Q&A)') }],
+              ...(tags.length ? [['tag', t('Thẻ'), Object.fromEntries([...new Set([...tags, postList.filters.tag].filter(Boolean))].map((tag) => [tag, `#${tag}`]))]] : []),
+              ...(status === 'authenticated' ? [['saved', t('Bài đã lưu'), { 1: t('Đã lưu') }]] : []),
+            ]}
+            sorts={[['createdAt', t('Thời điểm tạo')], ['title', t('Tiêu đề')], ['reactions', t('Nhiều cảm xúc')], ['comments', t('Nhiều bình luận')]]}
+            pagination={thread.pagination}
+          />
         )}
         {thread.posts.length === 0 ? !onlyPostId && (
           <EmptyState
             icon={MessageSquareText}
-            title={postList.q ? t('Không tìm thấy kết quả phù hợp') : t('Chưa có bài thảo luận nào')}
-            description={postList.q ? t('Hãy thử từ khóa khác.') : t('Hãy mở đầu cuộc trao đổi bằng một câu hỏi chuyên môn hoặc kinh nghiệm thực tế.')}
-            action={!active || (status === 'authenticated' && !isMember) ? null :
+            title={filtered ? t('Không tìm thấy kết quả phù hợp') : t('Chưa có bài thảo luận nào')}
+            description={filtered ? t('Hãy thử từ khóa hoặc bộ lọc khác.') : t('Hãy mở đầu cuộc trao đổi bằng một câu hỏi chuyên môn hoặc kinh nghiệm thực tế.')}
+            action={filtered || !active || (status === 'authenticated' && !isMember) ? null :
               status === 'authenticated' ? (
                 <Button type="button" variant="primary" onClick={() => setComposerOpen(true)}>
                   <MessageSquarePlus size={15} aria-hidden="true" />
@@ -148,140 +162,30 @@ export default function GroupThread({
             }
           />
         ) : (
-          thread.posts.map((post) => {
-            const postComments = thread.comments.filter((c) => String(c.postId) === String(post.id));
-            const showCommentForm = expandedCommentsPostId === post.id;
-            const authorName = cleanSyntheticTitle(post.authorDisplayName) || t('Thành viên');
-            return (
-              <article className="ll-post-card" key={post.id}>
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <span className="ll-avatar" aria-hidden="true">{getInitials(authorName)}</span>
-                    <div className="min-w-0">
-                      <p className="text-sm font-semibold text-ink truncate">{nameLink(post.authorPublicId, authorName)}</p>
-                      <p className="text-xs text-muted flex flex-wrap items-center gap-1.5">
-                        <span>{post.postType === 'q_and_a' ? t('Hỏi & đáp') : t('Thảo luận')}</span>
-                        {post.createdAt && (
-                          <>
-                            <span className="tabular-nums">{formatTimestamp(post.createdAt)}</span>
-                          </>
-                        )}
-                        {post.editedAt && <><span title={formatTimestamp(post.editedAt)}>{t('đã sửa')}</span></>}
-                      </p>
-                    </div>
-                  </div>
-                  <span className={`status-pill ${post.postType === 'q_and_a' ? 'status-validated' : ''}`}>
-                    {post.postType === 'q_and_a' ? 'Q&A' : t('Thảo luận')}
-                  </span>
-                </div>
-
-                <div>
-                  <h2 className="text-xl font-semibold text-teal-900 leading-snug">{post.title}</h2>
-                  <p className="mt-2 text-sm leading-relaxed text-ink whitespace-pre-wrap">{post.body}</p>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3">
-                  <div className="reaction-list" aria-label={t('Phản hồi tích cực')}>
-                    {REACTION_OPTIONS.map(([type, key]) => {
-                      const pressed = isReactionPressed({ viewerReaction: post.viewerReaction, reactionKey: key, authenticated: status === 'authenticated' });
-                      const isReacting = reactingPostKeys.has(`post:${post.id}`);
-                      return (
-                        <button
-                          key={type}
-                          type="button"
-                          className="ll-reaction-btn"
-                          aria-pressed={pressed ? 'true' : 'false'}
-                          disabled={busy || isReacting || !canWrite}
-                          onClick={() => { void handleReactionToggle(post, type, key); }}
-                        >
-                          <span>{REACTION_LABELS[type] || type}</span>
-                          <span className="tabular-nums font-semibold">{post.reactionCounts?.[key] ?? 0}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {canWrite && (
-                      <button
-                        type="button"
-                        className="ll-reaction-btn"
-                        onClick={() => {
-                          setForm((v) => ({ ...v, comment: '', commentParentId: null, charterAcknowledged: false }));
-                          setExpandedCommentsPostId(showCommentForm ? null : post.id);
-                        }}
-                      >
-                        <MessageSquareText size={14} aria-hidden="true" />
-                        <span>{t('Bình luận ({length})', { length: postComments.length })}</span>
-                      </button>
-                    )}
-                    {contentActions('post', post, 'll-reaction-btn')}
-                  </div>
-                </div>
-
-                {postComments.length > 0 && (
-                  <div className="grid gap-2.5 pt-1">
-                    {postComments.map((comment) => {
-                      const cAuthor = cleanSyntheticTitle(comment.authorDisplayName) || t('Thành viên');
-                      return (
-                        <div className="community-comment grid gap-1" key={comment.id}>
-                          <p className="text-sm text-ink leading-relaxed">{comment.body}</p>
-                          <div className="flex flex-wrap items-center gap-3 text-xs text-muted">
-                            <span className="font-medium text-text-secondary">{nameLink(comment.authorPublicId, cAuthor)}</span>
-                            {comment.editedAt && <span title={formatTimestamp(comment.editedAt)}>{t('đã sửa')}</span>}
-                            {canWrite && Number(comment.depth) < 2 && (
-                              <button
-                                type="button"
-                                className="text-button text-xs"
-                                onClick={() => {
-                                  setForm((v) => ({ ...v, comment: '', commentParentId: comment.id, charterAcknowledged: false }));
-                                  setExpandedCommentsPostId(post.id);
-                                }}
-                              >
-                                {t('Trả lời')}
-                              </button>
-                            )}
-                            {contentActions('comment', comment, 'text-button text-xs')}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {canWrite && showCommentForm && (
-                  <form
-                    className="community-comment-form"
-                    onSubmit={(event) => submit(event, async () => {
-                      await communityApi.createComment(groupId, post.id, {
-                        body: form.comment,
-                        parentCommentId: form.commentParentId,
-                        charterAcknowledged: form.charterAcknowledged,
-                      });
-                      setForm((v) => ({ ...v, comment: '', commentParentId: null, charterAcknowledged: false }));
-                      setExpandedCommentsPostId(null);
-                      setNotice(t('Đã gửi bình luận.'));
-                    })}
-                  >
-                    <label className="field" htmlFor={`comment-body-${post.id}`}>
-                      <span>{form.commentParentId ? t('Trả lời bình luận') : t('Viết bình luận')}</span>
-                      <textarea id={`comment-body-${post.id}`} name={`commentBody_${post.id}`} required maxLength={1500} rows="2" value={form.comment} onChange={set('comment')} />
-                    </label>
-                    <label className="community-check" htmlFor={`comment-charter-${post.id}`}>
-                      <input id={`comment-charter-${post.id}`} name={`commentCharter_${post.id}`} type="checkbox" checked={form.charterAcknowledged} onChange={set('charterAcknowledged')} required />
-                      <span>{t('Tôi đã đọc và tuân thủ Quy ước cộng đồng.')}</span>
-                    </label>
-                    <div className="button-row">
-                      <Button type="submit" variant="primary" disabled={busy || !form.charterAcknowledged}>
-                        {form.commentParentId ? t('Gửi trả lời') : t('Gửi bình luận')}
-                      </Button>
-                      <Button type="button" variant="quiet" onClick={() => setExpandedCommentsPostId(null)}>{t('Hủy')}</Button>
-                    </div>
-                  </form>
-                )}
-              </article>
-            );
-          })
+          thread.posts.map((post) => (
+            <PostCard
+              key={post.id}
+              post={post}
+              comments={thread.comments.filter((c) => String(c.postId) === String(post.id))}
+              groupId={groupId}
+              canWrite={canWrite}
+              authenticated={status === 'authenticated'}
+              busy={busy}
+              form={form}
+              set={set}
+              setForm={setForm}
+              submit={submit}
+              setNotice={setNotice}
+              showCommentForm={expandedCommentsPostId === post.id}
+              setExpandedCommentsPostId={setExpandedCommentsPostId}
+              onReact={onReact}
+              onBookmark={onBookmark}
+              bookmarking={bookmarkingId === post.id}
+              onTag={(tag) => postList.filter('tag', tag)}
+              contentActions={contentActions}
+              nameLink={nameLink}
+            />
+          ))
         )}
       </div>
 
@@ -296,6 +200,9 @@ export default function GroupThread({
               <p className="text-xs text-muted">{t('Chủ đề chính')}</p>
               <p className="text-sm font-semibold text-ink mt-0.5">{group.topic}</p>
             </div>
+          )}
+          {status === 'authenticated' && (
+            <Link to="/community/saved" className="button button-secondary w-full"><Bookmark size={15} aria-hidden="true" /><span>{t('Bài đã lưu')}</span></Link>
           )}
           {!onlyPostId && (
             <div>

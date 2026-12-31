@@ -5,6 +5,9 @@ import { cleanSyntheticTitle } from '../../components/ui/display-hygiene.js';
 import { t } from '../../i18n/locale.js';
 import ActionDialog from './ActionDialog.jsx';
 import { isSameNameRefusal } from './community-shared.js';
+import TextEditor from './TextEditor.jsx';
+import AttachmentsEditor, { TagsField } from './AttachmentsEditor.jsx';
+import { attachmentsOf, splitTags, tagProblem } from './post-draft.js';
 
 /**
  * The confirmations of a study group page. `request.kind` says which one: leave, offer, archive, restore,
@@ -18,6 +21,9 @@ export default function GroupActionDialog({ request, groupId, onClose, onDone })
   const [title, setTitle] = useState(content?.title ?? '');
   const [body, setBody] = useState(content?.body ?? '');
   const [agreed, setAgreed] = useState(false);
+  const [tags, setTags] = useState((content?.tags ?? []).join(', '));
+  const [files, setFiles] = useState(content?.files ?? []);
+  const [uploading, setUploading] = useState(false);
   const [sameName, setSameName] = useState(false);
   const dialog = { onClose };
 
@@ -123,17 +129,20 @@ export default function GroupActionDialog({ request, groupId, onClose, onDone })
   return (
     <ActionDialog
       {...dialog}
-      ready={agreed && Boolean(body.trim()) && (!isPost || Boolean(title.trim()))}
+      className="ll-dialog-wide"
+      ready={agreed && !uploading && Boolean(body.trim()) && (!isPost || (Boolean(title.trim()) && !tagProblem(splitTags(tags))))}
       title={isPost ? t('Sửa bài viết') : t('Sửa bình luận')}
       confirmLabel={t('Lưu thay đổi')}
       description={t('Nội dung đã sửa sẽ có dòng "đã sửa" để mọi người biết.')}
       onConfirm={async () => {
-        await communityApi.editContent(groupId, content.type, content.id, { ...(isPost ? { title } : {}), body, charterAcknowledged: agreed });
+        await communityApi.editContent(groupId, content.type, content.id, { ...(isPost ? { title, tags: splitTags(tags), attachments: attachmentsOf(files) } : {}), body, charterAcknowledged: agreed });
         onDone(isPost ? t('Đã cập nhật bài viết.') : t('Đã cập nhật bình luận.'));
       }}
     >
       {isPost && <label className="field"><span>{t('Tiêu đề')}</span><Input required name="content_edit_title" maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} /></label>}
-      <label className="field"><span>{t('Nội dung')}</span><textarea required name="content_edit_body" rows="5" maxLength={isPost ? 5000 : 1500} value={body} onChange={(event) => setBody(event.target.value)} /></label>
+      <TextEditor label={t('Nội dung')} name="content_edit_body" required rows={isPost ? 6 : 3} maxLength={isPost ? 5000 : 1500} value={body} onChange={setBody} />
+      {isPost && <TagsField value={tags} onChange={setTags} />}
+      {isPost && <AttachmentsEditor files={files} onChange={setFiles} onBusy={setUploading} />}
       <label className="community-check">
         <input type="checkbox" required name="content_edit_charter" checked={agreed} onChange={(event) => setAgreed(event.target.checked)} />
         <span>{t('Tôi đã đọc và đồng ý tuân thủ Quy ước cộng đồng.')}</span>

@@ -210,3 +210,16 @@ test('App.jsx uses lazy loading, PublicShell, AuthBrandPanel, zero nested main i
   assert.match(marketReports, /chưa đủ số liệu tổng hợp/);
   assert.doesNotMatch(app, /path="\/dashboard"/);
 });
+
+test('a public profile carries only the parts the server sent, rebuilt field by field', () => {
+  const result = extractPublicProfileFields({
+    displayName: 'Minh', interests: ['API'], languages: 'Tiếng Việt',
+    skills: [{ name: 'SQL', level: 'beginner', verification: 'assessed', evidenceUrl: 'https://private.example' }],
+    avatar: { fileId: 'f-1', width: 512, height: 512, name: 'me.webp' },
+    activity: { posts: 2, comments: 3, recent: [{ postId: 9, title: 'T', createdAt: '2026-12-01', groupPublicId: 'g', groupName: 'G', body: 'x' }] },
+  });
+  assert.deepEqual(result.skills, [{ name: 'SQL', level: 'beginner', verification: 'assessed' }]);
+  assert.deepEqual(result.avatar, { fileId: 'f-1', width: 512, height: 512 });
+  assert.deepEqual([result.activity.posts, result.activity.recent[0].postId, 'body' in result.activity.recent[0]], [2, '9', false]);
+  assert.equal('cover' in result, false);
+});

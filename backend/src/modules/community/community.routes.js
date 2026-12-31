@@ -12,6 +12,7 @@ export function createCommunityRouter({ communityService, authenticateMiddleware
   if (typeof authenticateMiddleware !== 'function') throw new Error('createCommunityRouter requires authenticateMiddleware');
   const { communityWriteUser: limitWrite, communityPublishUser: limitPublish, communityReportUser: limitReport } = rateLimiters ?? {};
   if (![limitWrite, limitPublish, limitReport].every((limiter) => typeof limiter === 'function')) throw new Error('createCommunityRouter requires its write limiters');
+  const limitDraft = rateLimiters.communityDraftUser ?? limitWrite;
   const router = express.Router();
   const controller = createCommunityController({ communityService, now });
   const optionalAuth = (req, res, next) => {
@@ -46,6 +47,16 @@ export function createCommunityRouter({ communityService, authenticateMiddleware
   router.post('/groups/:groupId/members/:userId/remove', requiredAuth, limitWrite, json, validate({ body: communityRequests.memberReason }), controller.removeGroupMember);
   router.post('/groups/:groupId/members/:userId/block', requiredAuth, limitWrite, json, validate({ body: communityRequests.memberReason }), controller.blockGroupMember);
   router.post('/groups/:groupId/members/:userId/unblock', requiredAuth, limitWrite, json, validate({ body: communityRequests.noFields }), controller.unblockGroupMember);
+  router.get('/groups/:groupId/tags', requiredAuth, controller.listGroupTags);
+  router.get('/groups/:groupId/draft', requiredAuth, controller.getDraft);
+  router.put('/groups/:groupId/draft', requiredAuth, limitDraft, json, validate({ body: communityRequests.draft }), controller.saveDraft);
+  router.delete('/groups/:groupId/draft', requiredAuth, limitWrite, controller.discardDraft);
+  router.put('/groups/:groupId/posts/:postId/bookmark', requiredAuth, limitWrite, controller.addBookmark);
+  router.delete('/groups/:groupId/posts/:postId/bookmark', requiredAuth, limitWrite, controller.removeBookmark);
+  router.get('/bookmarks', requiredAuth, controller.listBookmarks);
+  router.post('/groups/:groupId/members/:userId/report', requiredAuth, limitReport, json, validate({ body: communityRequests.memberReport }), controller.reportMember);
+  router.get('/groups/:groupId/member-reports', requiredAuth, controller.memberReports);
+  router.post('/groups/:groupId/member-reports/:reportId/decision', requiredAuth, limitWrite, json, validate({ body: communityRequests.memberReportDecision }), controller.decideMemberReport);
   router.get('/groups/:groupId/posts', requiredAuth, controller.listThreads);
   router.post('/groups/:groupId/posts', requiredAuth, limitPublish, json, validate({ body: communityRequests.post }), once, controller.createPost);
   router.patch('/groups/:groupId/posts/:postId', requiredAuth, limitWrite, json, validate({ body: communityRequests.editPost }), controller.editPost);

@@ -1,5 +1,5 @@
 import { listOf } from './list-response.js';
-import { executePostReactionToggle } from './community-reaction.js';
+import { executeReactionToggle } from './community-reaction.js';
 
 const dataOf = (response) => response?.data?.data;
 
@@ -64,6 +64,22 @@ export function createCommunityApi(client) {
         `/community/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(memberPublicId)}/status`,
         payload,
       )),
+    listGroupTags: async (groupId, { signal } = {}) =>
+      dataOf(await client.get(`/community/groups/${encodeURIComponent(groupId)}/tags`, { signal }))?.tags ?? [],
+    getDraft: async (groupId) => dataOf(await client.get(`/community/groups/${encodeURIComponent(groupId)}/draft`))?.draft ?? null,
+    saveDraft: async (groupId, payload) => dataOf(await client.put(`/community/groups/${encodeURIComponent(groupId)}/draft`, payload)),
+    discardDraft: async (groupId) => { await client.delete(`/community/groups/${encodeURIComponent(groupId)}/draft`); },
+    setBookmark: async (groupId, postId, saved) => {
+      const path = `/community/groups/${encodeURIComponent(groupId)}/posts/${encodeURIComponent(postId)}/bookmark`;
+      return dataOf(await (saved ? client.put(path) : client.delete(path)));
+    },
+    listBookmarks: async ({ signal, params } = {}) => listOf(await client.get('/community/bookmarks', { signal, params })) || [],
+    reportMember: async (groupId, memberPublicId, payload) =>
+      dataOf(await client.post(`/community/groups/${encodeURIComponent(groupId)}/members/${encodeURIComponent(memberPublicId)}/report`, payload)),
+    listMemberReports: async (groupId, { signal, params } = {}) =>
+      listOf(await client.get(`/community/groups/${encodeURIComponent(groupId)}/member-reports`, { signal, params })) || [],
+    decideMemberReport: async (groupId, reportId, payload) =>
+      dataOf(await client.post(`/community/groups/${encodeURIComponent(groupId)}/member-reports/${encodeURIComponent(reportId)}/decision`, payload)),
     createPost: async (groupId, payload) =>
       dataOf(await client.post(`/community/groups/${encodeURIComponent(groupId)}/posts`, payload)),
     createComment: async (groupId, postId, payload) =>
@@ -72,6 +88,6 @@ export function createCommunityApi(client) {
         payload,
       )),
     submitReport: async (payload) => dataOf(await client.post('/community/reports', payload)),
-    togglePostReaction: (options) => executePostReactionToggle({ ...options, apiClient: client }),
+    toggleReaction: (options) => executeReactionToggle({ ...options, apiClient: client }),
   });
 }

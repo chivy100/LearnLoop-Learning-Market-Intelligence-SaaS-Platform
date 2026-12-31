@@ -444,6 +444,17 @@
       "reason": "Assessments: question bank, rubrics, versions, assignments, attempts and grading; practice quizzes move from code to data"
     },
     {
+      "id": "033_profiles_and_posts",
+      "kind": "migration",
+      "file": "033_profiles_and_posts.sql",
+      "status": "ACTIVE",
+      "sha256": "9aa069faba0baf9ddf7c859cc8b04916af82a802a6f01d87776b90e9f21f62a4",
+      "dependsOn": [
+        "032_assessments"
+      ],
+      "reason": "Profiles with pictures and per-part visibility; post attachments, tags, bookmarks, drafts and member reports"
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

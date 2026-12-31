@@ -647,6 +647,8 @@ export function createAuthRateLimiters({
   // Answers are saved while a learner types, so this one is roomy.
   const assessmentAnswerUser = perUser('assessmentAnswer', 1500);
   const communityReportUser = perUser('communityReport', 20);
+  // A draft is saved while the author writes.
+  const communityDraftUser = perUser('communityDraft', 600);
 
   async function shutdown() {
     for (const store of trackedStores) {
@@ -690,6 +692,7 @@ export function createAuthRateLimiters({
     communityWriteUser,
     communityPublishUser,
     communityReportUser,
+    communityDraftUser,
     assessmentReadUser,
     assessmentWriteUser,
     assessmentAnswerUser,

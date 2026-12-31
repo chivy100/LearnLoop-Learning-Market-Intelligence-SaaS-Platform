@@ -4,33 +4,31 @@ import Dialog from '../../components/ui/dialog.jsx';
 import { t } from '../../i18n/locale.js';
 import Button from '../../components/ui/button.jsx';
 import { communityApi } from '../../api/community.js';
-import { useUnsavedWarning } from '../../components/use-unsaved-warning.js';
 import Input from '../../components/ui/input.jsx';
 import { useAuth } from '../../auth/AuthProvider.jsx';
 import { cleanSyntheticTitle, formatWorkspaceName } from '../../components/ui/display-hygiene.js';
 import { hasInternalOrgRole } from '../roles-policy.js';
-import { CHARTER, REPORT_REASON_LABELS, isSameNameRefusal, visibilityLabel } from './community-shared.js';
+import { CHARTER, REPORT_REASON_LABELS, isSameNameRefusal } from './community-shared.js';
 
 export default function CommunityDialogs({
   busy,
   charterOpen,
-  composerOpen,
   confirmModeratorChange,
   createGroupOpen,
   error,
   form,
-  group,
   groupId,
+  reportAbout,
   reportDetails,
   reportReason,
   reportTarget,
   roleDialog,
   set,
   setCharterOpen,
-  setComposerOpen,
   setCreateGroupOpen,
   setForm,
   setNotice,
+  setReportAbout,
   setReportDetails,
   setReportReason,
   setReportTarget,
@@ -41,8 +39,6 @@ export default function CommunityDialogs({
   // An employer is an outside partner and cannot open an internal group, so that organization is not offered.
   const organizations = orgContexts.filter((context) => String(context.organizationStatus || '').toLowerCase() === 'approved' && hasInternalOrgRole(context.roles));
   const [sameName, setSameName] = useState(false);
-  // The composer keeps its text while closed, so the warning stays until the post is sent.
-  useUnsavedWarning(Boolean(form.body?.trim()));
   // The picked organization, else the current workspace, else the first one.
   const selectedOrganizationId = [form.organizationId, activeOrganizationPublicId, organizations[0]?.organizationPublicId]
     .find((id) => organizations.some((context) => context.organizationPublicId === id)) ?? '';
@@ -136,67 +132,19 @@ export default function CommunityDialogs({
         </form>
       </Dialog>
 
-      {/* Dialog: Share Knowledge Composer */}
-      <Dialog
-        open={composerOpen}
-        title={t('Chia sẻ kiến thức')}
-        description={group ? t('Đăng trong nhóm {name} ({visibility}).', { name: cleanSyntheticTitle(group.name), visibility: visibilityLabel(group) }) : undefined}
-        onClose={() => setComposerOpen(false)}
-      >
-        <form
-          className="grid gap-4"
-          onSubmit={(event) => submit(event, async () => {
-            await communityApi.createPost(groupId, {
-              postType: form.postType,
-              title: form.title,
-              body: form.body,
-              charterAcknowledged: form.charterAcknowledged,
-            });
-            setComposerOpen(false);
-            setForm((v) => ({ ...v, title: '', body: '', charterAcknowledged: false }));
-            setNotice(t('Đã đăng bài thảo luận.'));
-          })}
-        >
-          <CanonicalErrorAlert error={error} />
-          <label className="field" htmlFor="community-post-type">
-            <span>{t('Loại bài viết')}</span>
-            <select id="community-post-type" name="postType" value={form.postType} onChange={set('postType')}>
-              <option value="discussion">{t('Thảo luận')}</option>
-              <option value="q_and_a">{t('Hỏi & đáp (Q&A)')}</option>
-            </select>
-          </label>
-          <label className="field" htmlFor="community-post-title">
-            <span>{t('Tiêu đề')}</span>
-            <Input id="community-post-title" name="postTitle" required maxLength={200} value={form.title} onChange={set('title')} />
-          </label>
-          <label className="field" htmlFor="community-post-body">
-            <span>{t('Nội dung')}</span>
-            <textarea id="community-post-body" name="postBody" required maxLength={5000} value={form.body} onChange={set('body')} rows="5" />
-          </label>
-          <label className="community-check" htmlFor="community-post-charter">
-            <input id="community-post-charter" name="postCharter" type="checkbox" checked={form.charterAcknowledged} onChange={set('charterAcknowledged')} required />
-            <span>{t('Tôi đã đọc và đồng ý tuân thủ Quy ước cộng đồng.')}</span>
-          </label>
-          <div className="button-row justify-end">
-            <Button type="button" variant="secondary" onClick={() => setComposerOpen(false)}>{t('Hủy')}</Button>
-            <Button type="submit" disabled={busy || !form.charterAcknowledged}>
-              {busy ? t('Đang đăng…') : t('Đăng bài')}
-            </Button>
-          </div>
-        </form>
-      </Dialog>
-
       {/* Dialog: Report post / comment */}
       <Dialog
         open={Boolean(reportTarget)}
-        title={reportTarget?.type === 'comment' ? t('Báo cáo bình luận') : t('Báo cáo bài viết')}
+        title={reportAbout === 'member' ? t('Báo cáo thành viên') : reportTarget?.type === 'comment' ? t('Báo cáo bình luận') : t('Báo cáo bài viết')}
         description={t('Báo cáo sẽ được gửi ẩn danh tới điều phối viên để xem xét.')}
         onClose={() => setReportTarget(null)}
       >
         <form
           className="grid gap-4"
           onSubmit={(event) => submit(event, async () => {
-            if (reportTarget.type === 'comment') {
+            if (reportAbout === 'member') {
+              await communityApi.reportMember(groupId, reportTarget.authorPublicId, { reasonCategory: reportReason, details: reportDetails || null });
+            } else if (reportTarget.type === 'comment') {
               await communityApi.submitReport({ groupId, commentId: reportTarget.id, reasonCategory: reportReason, details: reportDetails || null });
             } else {
               await communityApi.submitReport({ groupId, postId: reportTarget.id, reasonCategory: reportReason, details: reportDetails || null });
@@ -206,6 +154,19 @@ export default function CommunityDialogs({
           })}
         >
           <CanonicalErrorAlert error={error} />
+          {reportTarget?.authorPublicId && (
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 text-sm font-semibold">{t('Bạn muốn báo cáo gì?')}</legend>
+              <label className="community-check">
+                <input type="radio" name="reportAbout" value="content" checked={reportAbout === 'content'} onChange={() => setReportAbout('content')} />
+                <span>{reportTarget.type === 'comment' ? t('Bình luận này') : t('Bài viết này')}</span>
+              </label>
+              <label className="community-check">
+                <input type="radio" name="reportAbout" value="member" checked={reportAbout === 'member'} onChange={() => setReportAbout('member')} />
+                <span>{t('Cách cư xử của {name} trong nhóm', { name: cleanSyntheticTitle(reportTarget.authorName) || t('Thành viên') })}</span>
+              </label>
+            </fieldset>
+          )}
           <label className="field" htmlFor="community-report-reason">
             <span>{t('Nhóm lý do')}</span>
             <select id="community-report-reason" name="reportReason" required value={reportReason} onChange={(e) => setReportReason(e.target.value)}>

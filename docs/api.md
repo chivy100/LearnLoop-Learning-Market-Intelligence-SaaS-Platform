@@ -185,6 +185,7 @@ Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop.
 ### 3.5. Personal Growth
 - **Profile:** `GET /api/v1/profiles/:publicUserRef`, `GET`/`PATCH /api/v1/growth/profile`
   - Tiêu đề và phần giới thiệu có phạm vi riêng (`headlineVisibility`, `bioVisibility`). Chỉ giá trị `public_in_community` hiển thị cho người khác. Hồ sơ công khai mở được bởi chính chủ và người đang chung nhóm học tập; người khác nhận `404`. `GET .../posts` trả `authorPublicId` cho người đã đăng nhập để mở hồ sơ tác giả.
+  - Hồ sơ còn có ảnh đại diện, ảnh bìa (`avatarFileId`, `coverFileId` từ `/api/v1/files/avatar`, `cover`; gửi `null` để bỏ), sở thích (`interests`, tối đa 10), ngôn ngữ, và phạm vi riêng cho sở thích, kỹ năng, hoạt động cộng đồng, ảnh (`interestsVisibility`, `skillsVisibility`, `activityVisibility`, `photoVisibility`), tất cả mặc định riêng tư. `GET /api/v1/profiles/:publicUserRef` chỉ trả phần đã mở; hoạt động chỉ tính bài trong nhóm người xem đọc được.
 - **Skills & Evidence:** `GET`/`POST /api/v1/growth/skills`, `PATCH`/`DELETE /api/v1/growth/skills/:skillId`, `GET`/`POST /api/v1/growth/skills/:userSkillId/evidences`, `PATCH`/`DELETE .../evidences/:evidenceId`, `POST`/`DELETE .../evidences/:evidenceId/share` *(URL-only, private by default)*
   - `PATCH .../skills/:skillId` takes exactly one of `proficiencyLevel` or `archived`. A verification belongs to the level that was reviewed: the list returns `verifiedLevel`, `verifiedOrganizationName`, `lastVerifiedAt` and `archivedAt`, and any other declared level is no longer shown as verified. Filter `archived=yes|no`.
   - `PATCH .../evidences/:evidenceId` with `{ "archived": true|false }` puts evidence away or brings it back; review history is kept. Archiving a skill or evidence stops its organization sharing.
@@ -263,6 +264,14 @@ Mounted under `/api/v1/orgs`:
 | `GET`/`POST` | `/api/v1/community/groups/:groupId/moderation-queue` & `/api/v1/admin/moderation-queue` | `group_moderator` / `platform_moderator` | Hàng đợi kiểm duyệt (ẩn danh người báo cáo). `pagination.overdueTotal` là số báo cáo quá hạn trong cả hàng đợi (`0` ở `view=hidden`). `?view=hidden` liệt kê nội dung đang bị ẩn hoặc gỡ để khôi phục; nội dung do kiểm duyệt nền tảng ẩn chỉ cấp nền tảng khôi phục được. `?view=history` liệt kê báo cáo đã xử lý với `decision`, `decisionReason`, `decidedAt`, `decidedByName`; nhóm chỉ biết là nền tảng quyết định (`decidedByPlatform`), không nhận tên. `?view=deleted` (chỉ cấp nhóm) là nội dung tác giả tự xóa |
 | `POST` | `/api/v1/community/groups/:groupId/reports/:reportId/action` & `/api/v1/admin/reports/:reportId/action` | `group_moderator` / `platform_moderator` | Xử lý một báo cáo vi phạm |
 | `POST` | `/api/v1/community/groups/:groupId/reports/:reportId/claim` & `/api/v1/admin/reports/:reportId/claim` | `group_moderator` / `platform_moderator` | Nhận xử lý một báo cáo đang chờ; `severity` (`normal`, `high`) tùy chọn. Báo cáo đang do người khác giữ trả `409 REPORT_ALREADY_CLAIMED`, trừ khi gửi `takeOver: true` |
+| `POST`/`PATCH` | `/api/v1/community/groups/:groupId/posts` (bổ sung) | Member / người viết | Bài viết nhận thêm `tags` (tối đa 5 thẻ, mỗi thẻ 30 ký tự) và `attachments` (`[{ fileId, alt }]`: tối đa 6 ảnh và 3 tệp PDF đã tải qua `/api/v1/files/post_image` hoặc `post_document`). Khi sửa, trường không gửi được giữ nguyên; tệp bị bỏ ra sẽ bị xóa. `GET .../posts` trả `tags`, `files`, `bookmarked`, `reactionTotal`, `commentTotal`, `authorAvatarId`; lọc `tag`, `saved=1`; sắp xếp `createdAt`, `title`, `reactions`, `comments`. Tài khoản tạo chưa đủ 24 giờ viết tối đa 10 bài và 30 bình luận một ngày (`429 NEW_ACCOUNT_LIMIT`) |
+| `GET` | `/api/v1/community/groups/:groupId/tags` | Người đọc được nhóm | 20 thẻ dùng nhiều nhất trong nhóm |
+| `GET`/`PUT`/`DELETE` | `/api/v1/community/groups/:groupId/draft` | Member | Một bản nháp cho mỗi người trong mỗi nhóm; gửi lên rỗng thì xóa nháp. Đăng bài thành công cũng xóa nháp |
+| `PUT`/`DELETE` | `/api/v1/community/groups/:groupId/posts/:postId/bookmark` | Người đọc được nhóm | Lưu hoặc bỏ lưu một bài; chỉ người lưu thấy |
+| `GET` | `/api/v1/community/bookmarks` | Bearer | Bài đã lưu mà người đó còn đọc được (`q`, `limit`, `offset`) |
+| `POST` | `/api/v1/community/groups/:groupId/members/:userId/report` | Member | Báo cáo một thành viên (`reasonCategory`, `details`); trùng báo cáo đang mở trả `409 DUPLICATE_OPEN_REPORT` |
+| `GET` | `/api/v1/community/groups/:groupId/member-reports` | `group_owner`, `group_moderator` | Báo cáo về thành viên (`status`); không gồm báo cáo về chính người đang xem |
+| `POST` | `/api/v1/community/groups/:groupId/member-reports/:reportId/decision` | `group_owner`, `group_moderator` | `decision`: `resolved` hoặc `dismissed`, kèm `note`. Không tự quyết báo cáo mình gửi |
 
 ### 3.9. Onboarding & Contextual Dismissals
 | Method | Path | Auth | Mô tả |
@@ -680,6 +689,7 @@ Trả về `201`:
 | POST | `/api/v1/auth/register` |
 | POST | `/api/v1/auth/verify-email` |
 | POST | `/api/v1/auth/verify-email/resend` |
+| GET | `/api/v1/community/bookmarks` |
 | GET | `/api/v1/community/charter` |
 | GET | `/api/v1/community/groups` |
 | POST | `/api/v1/community/groups` |
@@ -689,15 +699,21 @@ Trả về `201`:
 | GET | `/api/v1/community/groups/:groupId/blocked-members` |
 | DELETE | `/api/v1/community/groups/:groupId/comments/:commentId` |
 | PATCH | `/api/v1/community/groups/:groupId/comments/:commentId` |
+| DELETE | `/api/v1/community/groups/:groupId/draft` |
+| GET | `/api/v1/community/groups/:groupId/draft` |
+| PUT | `/api/v1/community/groups/:groupId/draft` |
 | DELETE | `/api/v1/community/groups/:groupId/items/:type/:id/reaction` |
 | PUT | `/api/v1/community/groups/:groupId/items/:type/:id/reaction` |
 | POST | `/api/v1/community/groups/:groupId/join` |
 | GET | `/api/v1/community/groups/:groupId/join-requests` |
 | POST | `/api/v1/community/groups/:groupId/leave` |
+| GET | `/api/v1/community/groups/:groupId/member-reports` |
+| POST | `/api/v1/community/groups/:groupId/member-reports/:reportId/decision` |
 | GET | `/api/v1/community/groups/:groupId/members` |
 | POST | `/api/v1/community/groups/:groupId/members/:userId/block` |
 | POST | `/api/v1/community/groups/:groupId/members/:userId/ownership` |
 | POST | `/api/v1/community/groups/:groupId/members/:userId/remove` |
+| POST | `/api/v1/community/groups/:groupId/members/:userId/report` |
 | PATCH | `/api/v1/community/groups/:groupId/members/:userId/role` |
 | PATCH | `/api/v1/community/groups/:groupId/members/:userId/status` |
 | POST | `/api/v1/community/groups/:groupId/members/:userId/unblock` |
@@ -707,11 +723,14 @@ Trả về `201`:
 | POST | `/api/v1/community/groups/:groupId/posts` |
 | DELETE | `/api/v1/community/groups/:groupId/posts/:postId` |
 | PATCH | `/api/v1/community/groups/:groupId/posts/:postId` |
+| DELETE | `/api/v1/community/groups/:groupId/posts/:postId/bookmark` |
+| PUT | `/api/v1/community/groups/:groupId/posts/:postId/bookmark` |
 | GET | `/api/v1/community/groups/:groupId/posts/:postId/comments` |
 | POST | `/api/v1/community/groups/:groupId/posts/:postId/comments` |
 | POST | `/api/v1/community/groups/:groupId/reports/:reportId/action` |
 | POST | `/api/v1/community/groups/:groupId/reports/:reportId/claim` |
 | POST | `/api/v1/community/groups/:groupId/restore` |
+| GET | `/api/v1/community/groups/:groupId/tags` |
 | GET | `/api/v1/community/groups/mine` |
 | POST | `/api/v1/community/reports` |
 | DELETE | `/api/v1/files/:fileId` |

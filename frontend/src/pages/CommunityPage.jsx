@@ -1,8 +1,8 @@
 import ListControls from '../components/ui/list-controls.jsx';
 import { useListQuery } from '../components/ui/use-list-query.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useParams } from 'react-router-dom';
-import { MessageSquarePlus, Plus, ShieldCheck } from 'lucide-react';
+import { Link, useLocation, useParams } from 'react-router-dom';
+import { Bookmark, MessageSquarePlus, Plus, ShieldCheck } from 'lucide-react';
 import { communityApi } from '../api/community.js';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import CanonicalErrorAlert from '../components/CanonicalErrorAlert.jsx';
@@ -15,6 +15,8 @@ import GroupThread from '../features/community/GroupThread.jsx';
 import GroupDiscovery from '../features/community/GroupDiscovery.jsx';
 import GuestGroupGate from '../features/community/GuestGroupGate.jsx';
 import CommunityDialogs from '../features/community/CommunityDialogs.jsx';
+import PostComposer from '../features/community/PostComposer.jsx';
+import { useUnsavedWarning } from '../components/use-unsaved-warning.js';
 import { VISIBILITY_META } from '../features/community/community-shared.js';
 import Toast from '../components/ui/toast.jsx';
 
@@ -29,7 +31,8 @@ export default function CommunityPage() {
   const [thread, setThread] = useState({ posts: [], comments: [] });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
-  const [reactingPostKeys, setReactingPostKeys] = useState(() => new Set());
+  const [tags, setTags] = useState([]);
+  const [bookmarkingId, setBookmarkingId] = useState(null);
   const reactionInFlightRef = useRef(new Set());
   const [error, setError] = useState(null);
   // A refused action is not a failed load: it is shown in the open dialog, or on the page without a reload button.
@@ -70,6 +73,8 @@ export default function CommunityPage() {
   const [reportTarget, setReportTarget] = useState(null);
   const [reportReason, setReportReason] = useState('');
   const [reportDetails, setReportDetails] = useState('');
+  // content: the post or comment itself; member: the person who wrote it.
+  const [reportAbout, setReportAbout] = useState('content');
   const [roleDialog, setRoleDialog] = useState(null);
   useEffect(() => { setActionError(null); }, [createGroupOpen, composerOpen, reportTarget, groupId]);
 
@@ -79,9 +84,6 @@ export default function CommunityPage() {
     description: '',
     visibility: 'public',
     organizationId: '',
-    postType: 'discussion',
-    title: '',
-    body: '',
     comment: '',
     commentParentId: null,
     charterAcknowledged: false,
@@ -101,6 +103,7 @@ export default function CommunityPage() {
       shownGroupRef.current = groupId;
       setGroup(null);
       setThread({ posts: [], comments: [] });
+      setTags([]);
       setMembers([]);
       setJoinRequests({ items: [], hasMore: false });
     }
@@ -109,7 +112,11 @@ export default function CommunityPage() {
         const groupResult = await communityApi.getGroup(groupId);
         setGroup(groupResult);
         // What people wrote is for signed-in readers; a guest gets the group's description only.
-        if (status === 'authenticated') setThread(await communityApi.listGroupPosts(groupId, { params: postParams }));
+        if (status === 'authenticated') {
+          setThread(await communityApi.listGroupPosts(groupId, { params: postParams }));
+          // Tags only add a filter; the discussion does not wait for them or fail with them.
+          communityApi.listGroupTags(groupId).then((found) => { if (shownGroupRef.current === groupId) setTags(found); }, () => {});
+        }
         const runsGroup = groupResult?.status !== 'archived' && ['group_owner', 'group_moderator'].includes(groupResult?.viewerRoleCode);
         if (runsGroup) {
           setMembers(await communityApi.listGroupMembers(groupId, { params: memberList.params }));
@@ -165,21 +172,41 @@ export default function CommunityPage() {
     }
   }
 
-  async function handleReactionToggle(post, reactionType, reactionKey) {
-    if (busy || status !== 'authenticated') return;
+  const replaceIn = (list, next) => setThread((current) => ({ ...current, [list]: current[list].map((item) => (item.id === next.id ? next : item)) }));
+
+  // The choice shows at once; a refusal puts the old one back and says why.
+  async function onReact(type, item, reactionType, reactionKey) {
+    if (status !== 'authenticated') return;
     setNotice('');
-    await communityApi.togglePostReaction({
+    await communityApi.toggleReaction({
       groupId,
-      post,
+      type,
+      item,
       reactionType,
       reactionKey,
-      authenticated: status === 'authenticated',
       inFlightKeys: reactionInFlightRef.current,
-      reloadThread,
+      onChange: (next) => replaceIn(type === 'post' ? 'posts' : 'comments', next),
       setError: setActionError,
-      onStart: () => setReactingPostKeys(new Set(reactionInFlightRef.current)),
-      onFinish: () => setReactingPostKeys(new Set(reactionInFlightRef.current)),
     });
+  }
+
+  async function onBookmark(post) {
+    if (bookmarkingId) return;
+    const saved = !post.bookmarked;
+    setBookmarkingId(post.id);
+    setNotice('');
+    setActionError(null);
+    replaceIn('posts', { ...post, bookmarked: saved });
+    try {
+      await communityApi.setBookmark(groupId, post.id, saved);
+      setNotice(saved ? t('Đã lưu bài. Xem lại ở mục Bài đã lưu.') : t('Đã bỏ lưu bài.'));
+      if (postList.filters.saved) await reloadThread();
+    } catch (requestError) {
+      replaceIn('posts', post);
+      setActionError(requestError);
+    } finally {
+      setBookmarkingId(null);
+    }
   }
 
   async function confirmModeratorChange() {
@@ -199,6 +226,8 @@ export default function CommunityPage() {
       setNotice(decision === 'approve' ? t('Đã duyệt yêu cầu tham gia.') : t('Đã từ chối yêu cầu tham gia.'));
     });
   }
+
+  useUnsavedWarning(Boolean(expandedCommentsPostId && form.comment.trim()));
 
   const groupTitle = groupId ? (cleanSyntheticTitle(group?.name) || t('Thảo luận nhóm học tập')) : t('Cộng đồng học tập');
   const groupVis = VISIBILITY_META[group?.visibility] || VISIBILITY_META.public;
@@ -225,17 +254,13 @@ export default function CommunityPage() {
               <span>{t('Quy ước')}</span>
             </Button>
             {groupId && group && status === 'authenticated' && !archived && Boolean(group.viewerRoleCode) && (
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => {
-                  setForm((v) => ({ ...v, postType: 'discussion', title: '', body: '', charterAcknowledged: false }));
-                  setComposerOpen(true);
-                }}
-              >
+              <Button type="button" variant="primary" onClick={() => setComposerOpen(true)}>
                 <MessageSquarePlus size={15} aria-hidden="true" />
                 <span>{t('Chia sẻ kiến thức')}</span>
               </Button>
+            )}
+            {!groupId && status === 'authenticated' && (
+              <Link className="button button-secondary" to="/community/saved"><Bookmark size={15} aria-hidden="true" /><span>{t('Bài đã lưu')}</span></Link>
             )}
             {!groupId && status === 'authenticated' && (
               <Button
@@ -276,10 +301,12 @@ export default function CommunityPage() {
           form={form}
           group={group}
           groupId={groupId}
-          handleReactionToggle={handleReactionToggle}
+          onReact={onReact}
+          onBookmark={onBookmark}
+          bookmarkingId={bookmarkingId}
+          tags={tags}
           members={members}
           onActionDone={(text) => { setNotice(text); void load(); }}
-          reactingPostKeys={reactingPostKeys}
           set={set}
           setComposerOpen={setComposerOpen}
           setExpandedCommentsPostId={setExpandedCommentsPostId}
@@ -287,6 +314,7 @@ export default function CommunityPage() {
           setNotice={setNotice}
           setReportDetails={setReportDetails}
           setReportReason={setReportReason}
+          setReportAbout={setReportAbout}
           setReportTarget={setReportTarget}
           setRoleDialog={setRoleDialog}
           setShowModerators={setShowModerators}
@@ -318,10 +346,20 @@ export default function CommunityPage() {
         </>
       )}
 
+      {composerOpen && groupId && (
+        <PostComposer
+          key={groupId}
+          group={group}
+          groupId={groupId}
+          onClose={() => setComposerOpen(false)}
+          onPublished={() => { setComposerOpen(false); setNotice(t('Đã đăng bài thảo luận.')); void load(); }}
+        />
+      )}
       <CommunityDialogs
         busy={busy}
         charterOpen={charterOpen}
-        composerOpen={composerOpen}
+        reportAbout={reportAbout}
+        setReportAbout={setReportAbout}
         confirmModeratorChange={confirmModeratorChange}
         createGroupOpen={createGroupOpen}
         error={actionError}
@@ -334,7 +372,6 @@ export default function CommunityPage() {
         roleDialog={roleDialog}
         set={set}
         setCharterOpen={setCharterOpen}
-        setComposerOpen={setComposerOpen}
         setCreateGroupOpen={setCreateGroupOpen}
         setForm={setForm}
         setNotice={setNotice}

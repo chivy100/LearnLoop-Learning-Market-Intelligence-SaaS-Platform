@@ -93,12 +93,13 @@ test('communityApi wraps all group, post, comment, report, and reaction toggle c
   await api.createPost('grp/1', { title: 'Hello' });
   await api.createComment('grp/1', 'post/1', { body: 'Nice' });
   await api.submitReport({ targetType: 'post', targetId: 'post/1' });
-  await api.togglePostReaction({
+  await api.toggleReaction({
     groupId: 'grp/1',
-    post: { id: 'post-1', viewerReaction: null },
+    type: 'post',
+    item: { id: 'post-1', viewerReaction: null },
     reactionKey: 'like',
     reactionType: 'LIKE',
-    authenticated: true,
+    onChange: () => {},
   });
 
   assert.deepEqual(members, [{ publicId: 'm1' }]);

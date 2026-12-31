@@ -13,7 +13,7 @@ test('loginIpEmail and resetReqIpEmail hash emails in store keys and global per-
   const limiters = createAuthRateLimiters();
   assert.equal(typeof limiters.loginEmail, 'function');
   assert.equal(typeof limiters.passwordResetRequestEmail, 'function');
-  assert.equal(limiters.trackedStores.length, 36);
+  assert.equal(limiters.trackedStores.length, 37);
   limiters.shutdown();
 });
 

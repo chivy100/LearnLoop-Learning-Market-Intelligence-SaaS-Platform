@@ -11,13 +11,16 @@ export const communityRequests = Object.freeze({
   restoreGroup: acknowledged({ allowDuplicateName: flag }),
   membershipDecision: acknowledged({ decision: any }),
   moderatorRole: acknowledged({ roleCode: any }),
-  post: acknowledged({ postType: any, title: textField, body: textField }),
+  post: acknowledged({ postType: any, title: textField, body: textField, tags: any, attachments: any }),
+  draft: z.strictObject({ postType: any, title: textField, body: textField, tags: any, attachments: any }),
+  memberReport: z.strictObject({ reasonCategory: textField, details: textField }),
+  memberReportDecision: z.strictObject({ decision: any, note: textField }),
   comment: acknowledged({ body: textField, parentCommentId: id }),
   reaction: acknowledged({ reactionType: any }),
   report: z.strictObject({ groupId: textField, postId: id, commentId: id, reasonCategory: textField, details: textField }),
   claim: z.looseObject({ severity: any, takeOver: any }),
   moderation: z.strictObject({ action: any, moderatorReason: textField }),
-  editPost: acknowledged({ title: textField, body: textField }),
+  editPost: acknowledged({ title: textField, body: textField, tags: any, attachments: any }),
   editComment: acknowledged({ body: textField }),
   memberReason: z.strictObject({ reason: textField }),
   ownerOfferDecision: z.strictObject({ decision: any }),
@@ -86,11 +89,74 @@ export function parseGroupUpdate(input) {
 }
 
 export function parseContentEdit(input, targetType) {
-  object(input, [...(targetType === 'post' ? ['title'] : []), 'body', 'charterAcknowledged']);
+  object(input, [...(targetType === 'post' ? ['title', 'tags', 'attachments'] : []), 'body', 'charterAcknowledged']);
   requireCharterAcknowledgement(input.charterAcknowledged);
-  return Object.freeze(targetType === 'post'
-    ? { title: text(input.title, 'title', { max: 200 }), body: text(input.body, 'body', { max: 5000 }) }
-    : { title: null, body: text(input.body, 'body', { max: 1500 }) });
+  if (targetType !== 'post') return Object.freeze({ title: null, body: text(input.body, 'body', { max: 1500 }) });
+  // Tags and files that are not sent stay as they are.
+  return Object.freeze({
+    title: text(input.title, 'title', { max: 200 }),
+    body: text(input.body, 'body', { max: 5000 }),
+    ...(input.tags === undefined ? {} : { tags: parseTags(input.tags) }),
+    ...(input.attachments === undefined ? {} : { attachments: parseAttachments(input.attachments) }),
+  });
+}
+
+export const POST_LIMITS = Object.freeze({ tags: 5, tagLength: 30, images: 6, documents: 3, altLength: 200 });
+const TAG = /^[\p{L}\p{N}][\p{L}\p{N} .+#_-]*$/u;
+const FILE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
+
+/** One written form per tag: trimmed, single spaces, lower case, no leading #. */
+export function normalizeTag(value) {
+  return String(value).normalize('NFC').trim().replace(/^#+/u, '').replace(/\s+/gu, ' ').trim().toLowerCase();
+}
+
+export function parseTags(value) {
+  if (value === undefined || value === null) return [];
+  if (!Array.isArray(value) || value.some((tag) => typeof tag !== 'string')) throw invalid('tags', 'Tags must be a list of words');
+  const tags = [...new Set(value.map(normalizeTag).filter(Boolean))];
+  if (tags.length > POST_LIMITS.tags) throw invalid('tags', `Use at most ${POST_LIMITS.tags} tags`, 'TOO_MANY_TAGS');
+  if (tags.some((tag) => unicodeCharLength(tag) > POST_LIMITS.tagLength || !TAG.test(tag))) throw invalid('tags', 'A tag uses letters, numbers, spaces or . + # _ - and at most 30 characters', 'TAG_INVALID');
+  return tags;
+}
+
+export function parseAttachments(value) {
+  if (value === undefined || value === null) return [];
+  const max = POST_LIMITS.images + POST_LIMITS.documents;
+  if (!Array.isArray(value) || value.length > max) throw invalid('attachments', `Attach at most ${max} files`, 'TOO_MANY_FILES');
+  const items = value.map((item) => {
+    object(item, ['fileId', 'alt'], 'attachments');
+    if (typeof item.fileId !== 'string' || !FILE_ID.test(item.fileId)) throw invalid('attachments', 'Upload the file again before saving', 'FILE_NOT_USABLE');
+    const alt = item.alt === undefined || item.alt === null ? '' : text(item.alt, 'attachments', { max: POST_LIMITS.altLength, allowEmpty: true }).trim();
+    return { fileId: item.fileId, alt: alt || null };
+  });
+  if (new Set(items.map((item) => item.fileId)).size !== items.length) throw invalid('attachments', 'A file is attached twice', 'FILE_ALREADY_USED');
+  return items;
+}
+
+/** An unfinished post: nothing is required yet, only the limits hold. */
+export function parseDraft(input) {
+  object(input, ['postType', 'title', 'body', 'tags', 'attachments']);
+  const field = (value, name, max) => (value === undefined || value === null ? '' : text(value, name, { max, allowEmpty: true }));
+  return Object.freeze({
+    postType: input.postType === 'q_and_a' ? 'q_and_a' : 'discussion',
+    title: field(input.title, 'title', 200),
+    body: field(input.body, 'body', 5000),
+    tags: parseTags(input.tags),
+    attachments: parseAttachments(input.attachments),
+  });
+}
+
+export function parseMemberReport(input) {
+  object(input, ['reasonCategory', 'details']);
+  if (typeof input.reasonCategory !== 'string' || !/^[a-z][a-z0-9_-]{0,63}$/u.test(input.reasonCategory)) throw invalid('reasonCategory', 'Choose a valid report reason category');
+  const details = input.details === undefined || input.details === null ? '' : text(input.details, 'details', { max: 500, allowEmpty: true }).trim();
+  return Object.freeze({ reasonCategory: input.reasonCategory, details: details || null });
+}
+
+export function parseMemberReportDecision(input) {
+  object(input, ['decision', 'note']);
+  if (!['resolved', 'dismissed'].includes(input.decision)) throw invalid('decision', 'Choose resolved or dismissed');
+  return Object.freeze({ decision: input.decision, note: text(input.note, 'note', { max: 500 }) });
 }
 
 export function parseMemberReason(input) {
@@ -125,13 +191,15 @@ export function parseModeratorRole(input) {
 }
 
 export function parsePost(input) {
-  object(input, ['postType', 'title', 'body', 'charterAcknowledged']);
+  object(input, ['postType', 'title', 'body', 'tags', 'attachments', 'charterAcknowledged']);
   requireCharterAcknowledgement(input.charterAcknowledged);
   if (!['discussion', 'q_and_a'].includes(input.postType)) throw invalid('postType', 'Choose Discussion or Q&A');
   return Object.freeze({
     postType: input.postType,
     title: text(input.title, 'title', { max: 200 }),
     body: text(input.body, 'body', { max: 5000 }),
+    tags: parseTags(input.tags),
+    attachments: parseAttachments(input.attachments),
   });
 }
 

@@ -2939,3 +2939,8 @@ a[href]:not(.button, .ll-hero-primary, .ll-hero-secondary):active { filter: brig
   .ll-tour-sections { flex-wrap: nowrap; overflow-x: auto; }
   .ll-tour-sections > button { flex: none; }
 }
+
+.dialog-panel.ll-dialog-wide { max-width: 42rem; }
+
+/* A hidden input or text box keeps its one-pixel size inside a field, or it would widen the dialog around it. */
+.field input[type="file"].sr-only, input[type="file"].sr-only, .field textarea.sr-only { width: 1px; height: 1px; min-height: 0; padding: 0; border: 0; }

@@ -1,34 +1,47 @@
-import { Card } from '../../components/ui/card.jsx';
-import { t } from '../../i18n/locale.js';
-import { Lock } from 'lucide-react';
-import { SkeletonCardList } from '../../components/ui/skeleton.jsx';
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import { Eye, Lock } from 'lucide-react';
+import { useAuth } from '../../auth/AuthProvider.jsx';
 import { growthApi } from '../../api/growth.js';
 import Button from '../../components/ui/button.jsx';
+import { Card } from '../../components/ui/card.jsx';
+import FileField from '../../components/ui/file-field.jsx';
+import Input from '../../components/ui/input.jsx';
+import { SkeletonCardList } from '../../components/ui/skeleton.jsx';
+import { StoredImage } from '../../components/ui/stored-file.jsx';
+import { useUnsavedWarning } from '../../components/use-unsaved-warning.js';
+import { t } from '../../i18n/locale.js';
+import { INTEREST_LIMITS, interestProblem, profilePayload, splitInterests } from './profile-model.js';
 import { VISIBILITY_LABELS } from './growth-shared.js';
-import { Link } from 'react-router-dom';
-import { useAuth } from '../../auth/AuthProvider.jsx';
 
-export default function ProfileSection({
-  busy,
-  field,
-  form,
-  setForm,
-  state,
-  submit,
-}) {
+const PARTS = [
+  ['photoVisibility', t('Ảnh đại diện và ảnh bìa')],
+  ['headlineVisibility', t('Tiêu đề giới thiệu')],
+  ['bioVisibility', t('Phần giới thiệu')],
+  ['interestsVisibility', t('Sở thích và ngôn ngữ')],
+  ['skillsVisibility', t('Danh sách kỹ năng')],
+  ['activityVisibility', t('Hoạt động trong cộng đồng')],
+];
+
+export default function ProfileSection({ busy, clearFields, field, form, setForm, state, submit }) {
   const publicId = useAuth().user?.publicId;
-  // Only the community setting opens a field to others; any older value counts as private.
+  const [uploading, setUploading] = useState(false);
+  // Only the community setting opens a part to others; any older value counts as private.
   const shown = (name) => ((form[name] ?? state.profile?.[name]) === 'public_in_community' ? 'public_in_community' : 'private');
-  const anyShared = shown('headlineVisibility') !== 'private' || shown('bioVisibility') !== 'private';
-  const visibilityField = (name, label) => (
-    <label className="field">
-      <span>{label}</span>
-      <select name={`profile_${name}`} value={shown(name)} onChange={(e) => setForm({ ...form, [name]: e.target.value })}>
-        <option value="private">{t('Riêng tư')}</option>
-        <option value="public_in_community">{t('Công khai trong cộng đồng')}</option>
-      </select>
-    </label>
+  const anyShared = PARTS.some(([name]) => shown(name) !== 'private');
+  const picture = (key) => (form[key] !== undefined ? form[key] : state.profile?.[key] ?? null);
+  const interests = splitInterests(form.interests);
+  const problem = interestProblem(interests);
+  useUnsavedWarning(form.avatar !== undefined || form.cover !== undefined);
+  const set = (name) => (value) => setForm((current) => ({ ...current, [name]: value }));
+
+  const pictureField = (key, label, purpose, preview) => (
+    <div className="grid content-start gap-2">
+      {picture(key) && <StoredImage file={picture(key)} alt={label} className={preview} />}
+      <FileField label={label} purpose={purpose} kinds={['image']} value={picture(key)} onChange={set(key)} onBusy={setUploading} />
+    </div>
   );
+
   return (
     <Card className="content-card">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -46,22 +59,44 @@ export default function ProfileSection({
       ) : (
         <form
           className="mt-5 grid gap-4"
-          onSubmit={(e) => submit(e, () => growthApi.patchProfile({
-            headline: form.headline || null,
-            bio: form.bio || null,
-            headlineVisibility: shown('headlineVisibility'),
-            bioVisibility: shown('bioVisibility'),
-          }))}
+          onSubmit={(e) => {
+            if (problem) { e.preventDefault(); return; }
+            submit(e, () => growthApi.patchProfile(profilePayload(form, shown, PARTS.map(([name]) => name))), () => clearFields('avatar', 'cover'));
+          }}
         >
+          <div className="grid gap-4 md:grid-cols-2">
+            {pictureField('avatar', t('Ảnh đại diện'), 'avatar', 'h-24 w-24 rounded-full object-cover')}
+            {pictureField('cover', t('Ảnh bìa'), 'cover', 'h-24 w-full rounded-xl object-cover')}
+          </div>
           {field('headline', t('Tiêu đề giới thiệu'), 'text', false, { maxLength: 200 })}
           {field('bio', t('Giới thiệu bản thân'), 'textarea', false, { maxLength: 1500 })}
-          {visibilityField('headlineVisibility', t('Phạm vi hiển thị tiêu đề'))}
-          {visibilityField('bioVisibility', t('Phạm vi hiển thị phần giới thiệu'))}
-          <p className="fine-print">{t('Công khai trong cộng đồng nghĩa là thành viên chung nhóm học tập với bạn xem được.')}</p>
-          <div>
-            <Button type="submit" disabled={busy}>{t('Lưu hồ sơ')}</Button>
-            {publicId && <Link className="ml-3 text-sm font-medium text-teal-700 underline" to={`/profiles/${publicId}`}>{t('Xem hồ sơ công khai của tôi')}</Link>}
+          <label className="field" htmlFor="personal_growth_interests">
+            <span>{t('Sở thích')}</span>
+            <Input id="personal_growth_interests" name="personal_growth_interests" maxLength={400} placeholder={t('Ví dụ: Lập trình web, thiết kế dữ liệu')} aria-invalid={Boolean(problem) || undefined} value={form.interests ?? ''} onChange={(event) => set('interests')(event.target.value)} />
+            {problem
+              ? <small className="field-error" role="alert">{t('Tối đa {max} sở thích, mỗi sở thích tối đa {length} ký tự.', { max: INTEREST_LIMITS.count, length: INTEREST_LIMITS.length })}</small>
+              : <small className="text-muted">{t('Cách nhau bằng dấu phẩy.')}</small>}
+          </label>
+          {field('languages', t('Ngôn ngữ bạn dùng được'), 'text', false, { maxLength: 160 })}
+
+          <fieldset className="grid gap-3 rounded-xl border border-hairline p-4">
+            <legend className="px-1 text-sm font-semibold">{t('Ai xem được từng phần')}</legend>
+            {PARTS.map(([name, label]) => (
+              <label key={name} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <span>{label}</span>
+                <select name={`profile_${name}`} className="min-h-11" value={shown(name)} onChange={(event) => set(name)(event.target.value)}>
+                  <option value="private">{t('Riêng tư')}</option>
+                  <option value="public_in_community">{t('Công khai trong cộng đồng')}</option>
+                </select>
+              </label>
+            ))}
+            <p className="fine-print mt-0">{t('Công khai trong cộng đồng nghĩa là thành viên chung nhóm học tập với bạn xem được.')}</p>
+          </fieldset>
+          <div className="flex flex-wrap items-center gap-3">
+            <Button type="submit" disabled={busy || uploading || Boolean(problem)}>{t('Lưu hồ sơ')}</Button>
+            {publicId && <Link className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-teal-700 underline" to={`/profiles/${publicId}`}><Eye size={16} aria-hidden="true" />{t('Xem như người khác')}</Link>}
           </div>
+          {publicId && <p className="fine-print mt-0">{t('Trang xem trước dùng đúng dữ liệu người khác nhận được, theo bản đã lưu.')}</p>}
         </form>
       )}
     </Card>

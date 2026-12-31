@@ -12,6 +12,17 @@ const PLATFORM_HELD = `COALESCE((SELECT ma.moderator_scope IN ('platform_moderat
 const STILL_HIDDEN = "cr.status = 'resolved' AND COALESCE(p.visibility_status, c.visibility_status) IN ('hidden_by_mod', 'removed_by_mod')";
 const ALLOWED_GROUP_UPDATE_FIELDS = new Set(['name', 'topic', 'description']);
 
+/** The picture of an author who shows it; the service drops it when the reader cannot open the profile. */
+const shownAvatar = (alias) => `(SELECT f.public_id FROM learner_profiles lp JOIN stored_files f ON f.id = lp.avatar_file_id AND f.deleted_at IS NULL
+          WHERE lp.user_id = ${alias}.id AND lp.photo_visibility = 'public_in_community') AS authorAvatarId`;
+
+// Tags and attachments travel with their post, so a page of posts stays one statement.
+const POST_EXTRAS = `(SELECT JSON_ARRAYAGG(pt.tag) FROM community_post_tags pt WHERE pt.community_post_id = p.id) AS tagList,
+          (SELECT JSON_ARRAYAGG(JSON_OBJECT('position', pf.position, 'fileId', f.public_id, 'name', f.original_name, 'mediaType', f.media_type,
+              'byteSize', f.byte_size, 'width', f.width, 'height', f.height, 'scanStatus', f.scan_status, 'alt', pf.alt_text))
+             FROM community_post_files pf JOIN stored_files f ON f.id = pf.stored_file_id AND f.deleted_at IS NULL
+            WHERE pf.community_post_id = p.id) AS fileList`;
+
 function reactionCountJson(prefix = 'r') {
   return `JSON_OBJECT('like', COUNT(IF(${prefix}.reaction_type = 'like', 1, NULL)),
           'helpful', COUNT(IF(${prefix}.reaction_type = 'helpful', 1, NULL)),
@@ -382,19 +393,33 @@ export function createCommunityRepository() {
       return rows.map((row) => row.publicId);
     },
 
-    async listThreadPosts(tx, { groupId, viewerUserId = null, pageSize, pageOffset, list = null }) {
+    async listThreadPosts(tx, { groupId, viewerUserId = null, pageSize, pageOffset, list = null, tag = null, savedOnly = false }) {
       const postViewerSql = viewerUserId
         ? '(SELECT r.reaction_type FROM content_reactions r WHERE r.post_id = p.id AND r.user_id = ? LIMIT 1) AS viewerReaction'
         : 'NULL AS viewerReaction';
-      const baseParams = viewerUserId ? [viewerUserId, viewerUserId, groupId] : [groupId];
+      const saved = 'EXISTS (SELECT 1 FROM community_post_bookmarks b WHERE b.community_post_id = p.id AND b.user_id = ?)';
+      // The order of the values follows the order the marks appear in the statement.
+      const baseParams = [
+        ...(viewerUserId ? [viewerUserId, viewerUserId, viewerUserId] : []),
+        groupId,
+        ...(tag === null ? [] : [tag]),
+        ...(savedOnly && viewerUserId ? [viewerUserId] : []),
+      ];
       const select = `SELECT p.id, p.post_type AS postType, p.title, p.body, p.visibility_status AS visibilityStatus,
           p.created_at AS createdAt, p.edited_at AS editedAt, ${viewerUserId ? 'p.author_user_id = ?' : '0'} AS isMine,
           CASE WHEN u.status = 'disabled_pseudonymized' THEN '[Deleted User]' ELSE u.display_name END AS authorDisplayName,
           ${viewerUserId ? "CASE WHEN u.status = 'active' THEN u.public_id END" : 'NULL'} AS authorPublicId,
           (SELECT ${reactionCountJson('r')} FROM content_reactions r WHERE r.post_id = p.id) AS reactionCounts,
-          ${postViewerSql}
+          (SELECT COUNT(*) FROM content_reactions r WHERE r.post_id = p.id) AS reactionTotal,
+          (SELECT COUNT(*) FROM post_comments c WHERE c.community_post_id = p.id AND c.visibility_status = 'visible') AS commentTotal,
+          ${POST_EXTRAS},
+          ${viewerUserId ? shownAvatar('u') : 'NULL AS authorAvatarId'},
+          ${postViewerSql},
+          ${viewerUserId ? saved : '0'} AS bookmarked
         FROM community_posts p JOIN users u ON u.id = p.author_user_id
-        WHERE p.study_group_id = ? AND p.visibility_status = 'visible'`;
+        WHERE p.study_group_id = ? AND p.visibility_status = 'visible'
+          ${tag === null ? '' : 'AND EXISTS (SELECT 1 FROM community_post_tags pt WHERE pt.community_post_id = p.id AND pt.tag = ?)'}
+          ${savedOnly && viewerUserId ? `AND ${saved}` : ''}`;
       if (list) {
         return { found: await runListQuery(tx, select, baseParams, list), posts: null };
       }
@@ -423,6 +448,7 @@ export function createCommunityRepository() {
           CASE WHEN u.status = 'disabled_pseudonymized' THEN '[Deleted User]' ELSE u.display_name END AS authorDisplayName,
           ${viewerUserId ? "CASE WHEN u.status = 'active' THEN u.public_id END" : 'NULL'} AS authorPublicId,
           (SELECT ${reactionCountJson('r')} FROM content_reactions r WHERE r.comment_id = c.id) AS reactionCounts,
+          ${viewerUserId ? shownAvatar('u') : 'NULL AS authorAvatarId'},
           ${commentViewerSql}
         FROM ranked_comments c JOIN users u ON u.id = c.author_user_id
         WHERE c.page_row <= 100

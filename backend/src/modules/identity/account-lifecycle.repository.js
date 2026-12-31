@@ -158,6 +158,10 @@ export function createAccountLifecycleRepository() {
     await tx.execute('DELETE FROM roadmaps WHERE owner_user_id = ?', [userId]);
     await tx.execute('DELETE FROM career_goals WHERE owner_user_id = ?', [userId]);
     await tx.execute('DELETE FROM learner_profiles WHERE user_id = ?', [userId]);
+    await tx.execute('DELETE FROM community_post_drafts WHERE user_id = ?', [userId]);
+    await tx.execute('DELETE FROM community_post_bookmarks WHERE user_id = ?', [userId]);
+    // The fact of a report stays for the group; the words the person wrote go.
+    await tx.execute('UPDATE group_member_reports SET reason_detail = NULL, updated_at = UTC_TIMESTAMP(3) WHERE reporter_user_id = ?', [userId]);
     await tx.execute('DELETE FROM user_contextual_dismissals WHERE user_id = ?', [userId]);
     await tx.execute('DELETE FROM user_notifications WHERE user_id = ?', [userId]);
     await tx.execute('DELETE FROM user_onboarding_progress WHERE user_id = ?', [userId]);

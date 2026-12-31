@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import axios from 'axios';
 import { createMockAdapter } from '../src/api/mock-adapter.js';
 import {
-  executePostReactionToggle,
+  applyReaction,
+  executeReactionToggle,
   isReactionPressed,
-  togglePostReaction,
 } from '../src/api/community-reaction.js';
 
 function req(adapter, method, url, data = undefined, headers = {}) {
@@ -37,172 +37,81 @@ async function setupGroupWithPost() {
   return { adapter, groupId: group.publicId, postId: post.id };
 }
 
-test('(1) un-reacted post calls PUT even when reactionCounts.like > 0 from another user', async () => {
+const idle = () => {};
+const toggle = (options) => executeReactionToggle({ groupId: 'grp-1', type: 'post', reactionType: 'LIKE', reactionKey: 'like', inFlightKeys: new Set(), onChange: idle, ...options });
+
+function recorder() {
   const calls = [];
-  const apiClient = {
+  return {
+    calls,
     put: async (url, data) => { calls.push({ method: 'put', url, data }); return { status: 200 }; },
     delete: async (url, config) => { calls.push({ method: 'delete', url, config }); return { status: 204 }; },
   };
-  const post = { id: 1, reactionCounts: { like: 1, helpful: 0, insightful: 0, thanks: 0 }, viewerReaction: null };
-  const result = await togglePostReaction({
-    apiClient,
-    groupId: 'grp-1',
-    post,
-    reactionType: 'LIKE',
-    reactionKey: 'like',
-    authenticated: true,
-    inFlightKeys: new Set(),
-  });
-  assert.deepEqual(result, { action: 'put', skipped: false });
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].method, 'put');
-  assert.deepEqual(calls[0].data, { reactionType: 'LIKE', charterAcknowledged: true });
+}
+
+test('(1) a choice shows before the server answers and sends PUT, even when others already reacted', async () => {
+  const apiClient = recorder();
+  const shown = [];
+  await toggle({ apiClient, item: { id: 1, reactionCounts: { like: 1 }, viewerReaction: null }, onChange: (next) => shown.push([next.viewerReaction, next.reactionCounts.like, apiClient.calls.length]) });
+  assert.deepEqual(shown, [['like', 2, 0]]);
+  assert.equal(apiClient.calls[0].method, 'put');
+  assert.deepEqual(apiClient.calls[0].data, { reactionType: 'LIKE', charterAcknowledged: true });
 });
 
-test('(2) already-reacted post calls DELETE with charterAcknowledged payload', async () => {
-  const calls = [];
-  const apiClient = {
-    put: async (url, data) => { calls.push({ method: 'put', url, data }); return { status: 200 }; },
-    delete: async (url, config) => { calls.push({ method: 'delete', url, config }); return { status: 204 }; },
-  };
-  const post = { id: 1, reactionCounts: { like: 2, helpful: 0, insightful: 0, thanks: 0 }, viewerReaction: 'like' };
-  const result = await togglePostReaction({
-    apiClient,
-    groupId: 'grp-1',
-    post,
-    reactionType: 'LIKE',
-    reactionKey: 'like',
-    authenticated: true,
-    inFlightKeys: new Set(),
-  });
-  assert.deepEqual(result, { action: 'delete', skipped: false });
-  assert.equal(calls.length, 1);
-  assert.equal(calls[0].method, 'delete');
-  assert.deepEqual(calls[0].config, { data: { charterAcknowledged: true } });
+test('(2) pressing the chosen reaction again calls DELETE with the charter acknowledgement', async () => {
+  const apiClient = recorder();
+  await toggle({ apiClient, type: 'comment', item: { id: 5, reactionCounts: { like: 2 }, viewerReaction: 'like' } });
+  assert.equal(apiClient.calls[0].method, 'delete');
+  assert.equal(apiClient.calls[0].url, '/community/groups/grp-1/items/comment/5/reaction');
+  assert.deepEqual(apiClient.calls[0].config, { data: { charterAcknowledged: true } });
 });
 
-test('(3)-(5) PUT and DELETE update mock server state and reload matches UI state', async () => {
+test('(3)-(5) what is shown after PUT and DELETE matches what the server returns on reload', async () => {
   const { adapter, groupId } = await setupGroupWithPost();
-  const calls = [];
-  const apiClient = makeApiClient(adapter, calls);
-  const inFlightKeys = new Set();
+  const apiClient = makeApiClient(adapter, []);
+  const load = async () => (await apiClient.get(`/community/groups/${groupId}/posts`)).data.data.posts[0];
+  let shown = await load();
+  const press = () => toggle({ apiClient, groupId, item: shown, onChange: (next) => { shown = next; } });
 
-  let thread = (await apiClient.get(`/community/groups/${groupId}/posts`)).data.data;
-  const reloadThread = async () => {
-    thread = (await apiClient.get(`/community/groups/${groupId}/posts`)).data.data;
-  };
-  assert.equal(thread.posts[0].viewerReaction, null);
-  assert.equal(thread.posts[0].reactionCounts.like, 0);
-
-  // Toggle ON (PUT)
-  const putRes = await executePostReactionToggle({
-    apiClient,
-    groupId,
-    post: thread.posts[0],
-    reactionType: 'LIKE',
-    reactionKey: 'like',
-    authenticated: true,
-    inFlightKeys,
-    reloadThread,
-  });
-  assert.equal(putRes.action, 'put');
-  assert.equal(thread.posts[0].viewerReaction, 'like');
-  assert.equal(thread.posts[0].reactionCounts.like, 1);
-  assert.equal(isReactionPressed({ viewerReaction: thread.posts[0].viewerReaction, reactionKey: 'like', authenticated: true }), true);
-
-  // Simulate page reload fetch
-  await reloadThread();
-  assert.equal(thread.posts[0].viewerReaction, 'like');
-  assert.equal(thread.posts[0].reactionCounts.like, 1);
-
-  // Toggle OFF (DELETE)
-  const delRes = await executePostReactionToggle({
-    apiClient,
-    groupId,
-    post: thread.posts[0],
-    reactionType: 'LIKE',
-    reactionKey: 'like',
-    authenticated: true,
-    inFlightKeys,
-    reloadThread,
-  });
-  assert.equal(delRes.action, 'delete');
-  assert.equal(thread.posts[0].viewerReaction, null);
-  assert.equal(thread.posts[0].reactionCounts.like, 0);
-  assert.equal(isReactionPressed({ viewerReaction: thread.posts[0].viewerReaction, reactionKey: 'like', authenticated: true }), false);
-
-  // Simulate page reload fetch after DELETE
-  await reloadThread();
-  assert.equal(thread.posts[0].viewerReaction, null);
-  assert.equal(thread.posts[0].reactionCounts.like, 0);
+  await press();
+  assert.deepEqual([shown.viewerReaction, shown.reactionCounts.like], ['like', 1]);
+  shown = await load();
+  assert.deepEqual([shown.viewerReaction, shown.reactionCounts.like], ['like', 1]);
+  await press();
+  assert.deepEqual([shown.viewerReaction, shown.reactionCounts.like], [null, 0]);
+  shown = await load();
+  assert.deepEqual([shown.viewerReaction, shown.reactionCounts.like], [null, 0]);
 });
 
-test('(6) request error preserves prior reaction state and surfaces error', async () => {
-  const initialPost = { id: 7, reactionCounts: { like: 2, helpful: 0, insightful: 0, thanks: 0 }, viewerReaction: 'like' };
-  let thread = { posts: [initialPost] };
-  let capturedError = null;
-  let reloadCount = 0;
+test('(6) a refused request puts the earlier choice back and reports the error', async () => {
+  const before = { id: 7, reactionCounts: { like: 2 }, viewerReaction: 'like' };
+  let shown = before;
+  let captured = null;
   const apiError = Object.assign(new Error('Server error'), { response: { status: 500 } });
-  const failingClient = {
-    put: async () => { throw apiError; },
-    delete: async () => { throw apiError; },
-  };
-  const result = await executePostReactionToggle({
-    apiClient: failingClient,
-    groupId: 'grp-1',
-    post: thread.posts[0],
-    reactionType: 'LIKE',
-    reactionKey: 'like',
-    authenticated: true,
-    inFlightKeys: new Set(),
-    reloadThread: async () => { reloadCount += 1; },
-    setError: (err) => { capturedError = err; },
-  });
+  const failing = { put: async () => { throw apiError; }, delete: async () => { throw apiError; } };
+  const result = await toggle({ apiClient: failing, item: before, onChange: (next) => { shown = next; }, setError: (error) => { captured = error; } });
   assert.equal(result.error, apiError);
-  assert.equal(capturedError, apiError);
-  assert.equal(reloadCount, 0);
-  assert.equal(thread.posts[0].viewerReaction, 'like');
-  assert.equal(thread.posts[0].reactionCounts.like, 2);
+  assert.equal(captured, apiError);
+  assert.equal(shown, before);
 });
 
-test('(7) rapid double-click prevents duplicate in-flight request on the same post', async () => {
-  let resolvePut;
-  let requestCount = 0;
-  const apiClient = {
-    put: () => new Promise((resolve) => {
-      requestCount += 1;
-      resolvePut = () => resolve({ status: 200 });
-    }),
-    delete: async () => ({ status: 204 }),
-  };
+test('(7) a quick second press on the same item sends nothing while the first is in flight', async () => {
+  let release;
+  let requests = 0;
+  const apiClient = { put: () => new Promise((resolve) => { requests += 1; release = resolve; }), delete: async () => ({}) };
   const inFlightKeys = new Set();
-  const post = { id: 42, reactionCounts: { like: 0 }, viewerReaction: null };
-
-  const firstPromise = togglePostReaction({
-    apiClient,
-    groupId: 'grp-1',
-    post,
-    reactionType: 'LIKE',
-    reactionKey: 'like',
-    authenticated: true,
-    inFlightKeys,
-  });
-  const secondResult = await togglePostReaction({
-    apiClient,
-    groupId: 'grp-1',
-    post,
-    reactionType: 'LIKE',
-    reactionKey: 'like',
-    authenticated: true,
-    inFlightKeys,
-  });
-  assert.deepEqual(secondResult, { action: null, skipped: true });
-  assert.equal(requestCount, 1);
-
-  resolvePut();
-  const firstResult = await firstPromise;
-  assert.deepEqual(firstResult, { action: 'put', skipped: false });
+  const item = { id: 42, reactionCounts: { like: 0 }, viewerReaction: null };
+  const first = toggle({ apiClient, item, inFlightKeys });
+  assert.deepEqual(await toggle({ apiClient, item, inFlightKeys }), { skipped: true });
+  assert.equal(requests, 1);
+  release({ status: 200 });
+  assert.deepEqual(await first, { skipped: false });
   assert.equal(inFlightKeys.size, 0);
+});
+
+test('switching reactions moves the one count of this person', () => {
+  const next = applyReaction({ id: 1, reactionCounts: { like: 3, thanks: 1 }, viewerReaction: 'LIKE' }, 'thanks');
+  assert.deepEqual([next.viewerReaction, next.reactionCounts], ['thanks', { like: 2, thanks: 2 }]);
 });
 
 test('(8) aria-pressed logic is true only for active authenticated reaction and false for unauthenticated', () => {

@@ -8,13 +8,31 @@ export function extractPublicProfileFields(dto) {
   const displayName = typeof dto.displayName === 'string' && dto.displayName.trim()
     ? dto.displayName.trim()
     : t('Thành viên cộng đồng');
-  const headline = typeof dto.headline === 'string' && dto.headline.trim()
-    ? dto.headline.trim()
-    : null;
-  const bio = typeof dto.bio === 'string' && dto.bio.trim()
-    ? dto.bio.trim()
-    : null;
-  return Object.freeze({ displayName, headline, bio });
+  const words = (value) => (typeof value === 'string' && value.trim() ? value.trim() : null);
+  // Each part is rebuilt field by field, so nothing the page does not know about is carried along.
+  const picture = (file) => (typeof file?.fileId === 'string' ? { fileId: file.fileId, width: file.width, height: file.height } : null);
+  const activity = dto.activity && typeof dto.activity === 'object' ? {
+    posts: Number(dto.activity.posts) || 0,
+    comments: Number(dto.activity.comments) || 0,
+    recent: (dto.activity.recent ?? []).map(({ postId, title, createdAt, groupPublicId, groupName }) => ({ postId: String(postId), title, createdAt, groupPublicId, groupName })),
+  } : null;
+  const interests = (dto.interests ?? []).filter((item) => words(item));
+  const skills = (dto.skills ?? []).filter((skill) => words(skill?.name)).map(({ name, level, verification }) => ({ name, level, verification }));
+  const avatar = picture(dto.avatar);
+  const cover = picture(dto.cover);
+  const languages = words(dto.languages);
+  // A part the owner keeps to themselves has no key at all.
+  return Object.freeze({
+    displayName,
+    headline: words(dto.headline),
+    bio: words(dto.bio),
+    ...(languages ? { languages } : {}),
+    ...(interests.length ? { interests } : {}),
+    ...(skills.length ? { skills } : {}),
+    ...(avatar ? { avatar } : {}),
+    ...(cover ? { cover } : {}),
+    ...(activity ? { activity } : {}),
+  });
 }
 
 /**

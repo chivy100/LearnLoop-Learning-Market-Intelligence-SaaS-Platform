@@ -147,6 +147,12 @@ export default function PersonalGrowthPage() {
           bio: data?.bio ?? '',
           headlineVisibility: data?.headlineVisibility ?? 'private',
           bioVisibility: data?.bioVisibility ?? 'private',
+          interests: (data?.interests ?? []).join(', '),
+          languages: data?.languages ?? '',
+          interestsVisibility: data?.interestsVisibility ?? 'private',
+          skillsVisibility: data?.skillsVisibility ?? 'private',
+          activityVisibility: data?.activityVisibility ?? 'private',
+          photoVisibility: data?.photoVisibility ?? 'private',
         }));
       }
       if (section === 'goals') {
@@ -381,6 +387,7 @@ export default function PersonalGrowthPage() {
       {section === 'profile' && (
         <ProfileSection
           busy={busy}
+          clearFields={clearFields}
           field={field}
           form={form}
           setForm={setForm}

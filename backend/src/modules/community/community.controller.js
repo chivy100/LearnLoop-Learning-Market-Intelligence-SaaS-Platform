@@ -107,6 +107,48 @@ export function createCommunityController({ communityService, now = () => new Da
       return deliver(res, await communityService.deleteContent({ authContext: req.auth, groupPublicId: req.params.groupId, targetType: 'comment', targetId: req.params.commentId }), req.requestId, now);
     },
 
+    async listGroupTags(req, res) {
+      return deliver(res, await communityService.listGroupTags({ authContext: req.auth, groupPublicId: req.params.groupId }), req.requestId, now);
+    },
+
+    async getDraft(req, res) {
+      return deliver(res, await communityService.getDraft({ authContext: req.auth, groupPublicId: req.params.groupId }), req.requestId, now);
+    },
+
+    async saveDraft(req, res) {
+      return deliver(res, await communityService.saveDraft({ authContext: req.auth, groupPublicId: req.params.groupId, payload: req.body }), req.requestId, now);
+    },
+
+    async discardDraft(req, res) {
+      return deliver(res, await communityService.discardDraft({ authContext: req.auth, groupPublicId: req.params.groupId }), req.requestId, now);
+    },
+
+    async addBookmark(req, res) {
+      return deliver(res, await communityService.setBookmark({ authContext: req.auth, groupPublicId: req.params.groupId, postId: req.params.postId, saved: true }), req.requestId, now);
+    },
+
+    async removeBookmark(req, res) {
+      return deliver(res, await communityService.setBookmark({ authContext: req.auth, groupPublicId: req.params.groupId, postId: req.params.postId, saved: false }), req.requestId, now);
+    },
+
+    async listBookmarks(req, res) {
+      const result = await communityService.listBookmarks({ authContext: req.auth, query: req.query });
+      return sendSuccess(res, { data: result.items, pagination: result.pagination, requestId: req.requestId, now });
+    },
+
+    async reportMember(req, res) {
+      return deliver(res, await communityService.reportMember({ authContext: req.auth, groupPublicId: req.params.groupId, userPublicId: req.params.userId, payload: req.body, requestId: req.requestId }), req.requestId, now);
+    },
+
+    async memberReports(req, res) {
+      const result = await communityService.memberReports({ authContext: req.auth, groupPublicId: req.params.groupId, query: req.query });
+      return sendSuccess(res, { data: result.items, pagination: result.pagination, requestId: req.requestId, now });
+    },
+
+    async decideMemberReport(req, res) {
+      return deliver(res, await communityService.decideMemberReport({ authContext: req.auth, groupPublicId: req.params.groupId, reportId: req.params.reportId, payload: req.body, requestId: req.requestId }), req.requestId, now);
+    },
+
     async listThreads(req, res) {
       return deliver(res, await communityService.listThreads({ ...listQuery(req), authContext: req.auth ?? null, groupPublicId: req.params.groupId, limit: req.query.limit, offset: req.query.offset }), req.requestId, now);
     },

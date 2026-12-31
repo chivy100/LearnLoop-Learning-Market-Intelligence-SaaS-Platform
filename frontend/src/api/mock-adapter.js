@@ -1464,6 +1464,13 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
         ? response(config, 200, (communityMembers.get(communityGroupMatch[1]) || []).filter((member) => member.roleCode !== 'group_owner'))
         : fail(axios, config, 403, 'FORBIDDEN', 'Only this group’s owner can view the management roster.');
     }
+    // Drafts, tags and saved posts are kept by the real server only; the mock answers that there are none.
+    const extraMatch = path.match(/^\/community\/groups\/([^/]+)\/(draft|tags)$/u);
+    if (extraMatch) {
+      if (!authenticated) return fail(axios, config, 401, 'UNAUTHORIZED', 'Sign in first.');
+      if (extraMatch[2] === 'tags') return response(config, 200, { tags: [] });
+      return response(config, 200, method === 'get' ? { draft: null } : { saved: false });
+    }
     const communityRoleMatch = path.match(/^\/community\/groups\/([^/]+)\/members\/([^/]+)\/role$/u);
     if (method === 'patch' && communityRoleMatch) {
       if (!authenticated) return fail(axios, config, 401, 'UNAUTHORIZED', 'Sign in to manage group moderators.');
@@ -1493,7 +1500,7 @@ export function createMockAdapter(axios, { latencyMs = 80, scenarioForRequest = 
       if (!authenticated) return fail(axios, config, 401, 'UNAUTHORIZED', 'Sign in to post.');
       if (body?.charterAcknowledged !== true) return fail(axios, config, 422, 'VALIDATION_ERROR', 'Read the Community Charter before continuing.');
       const posts = communityPosts.get(communityGroupMatch[1]) || [];
-      const post = { id: nextCommunityId++, groupPublicId: communityGroupMatch[1], postType: body.postType, title: body.title, body: body.body, authorDisplayName: MOCK_USER.displayName, visibilityStatus: 'visible', reactionCounts: { like: 0, helpful: 0, insightful: 0, thanks: 0 } };
+      const post = { id: nextCommunityId++, groupPublicId: communityGroupMatch[1], postType: body.postType, title: body.title, body: body.body, tags: body.tags ?? [], files: [], authorDisplayName: MOCK_USER.displayName, visibilityStatus: 'visible', reactionCounts: { like: 0, helpful: 0, insightful: 0, thanks: 0 } };
       posts.unshift(post); communityPosts.set(communityGroupMatch[1], posts);
       return response(config, 201, post);
     }

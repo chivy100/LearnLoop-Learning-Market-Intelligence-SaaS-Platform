@@ -21,12 +21,22 @@ import {
   parseReaction,
   parseModeratorRole,
   parseOwnerOfferDecision,
+  normalizeTag,
+  parseDraft,
+  parseMemberReport,
+  parseMemberReportDecision,
+  POST_LIMITS,
 } from './community.schemas.js';
+import { createCommunityContentRepository } from './community-content.repository.js';
 
 const PUBLIC_GROUP_LIST = Object.freeze({ search: ['name', 'topic', 'description'], sorts: { createdAt: 'createdAt', name: 'name', members: 'memberCount' }, filters: { topic: 'topic' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'publicId', ownsPaging: false });
 const MY_GROUP_LIST = Object.freeze({ search: ['name', 'topic', 'description'], sorts: { createdAt: 'createdAt', name: 'name', members: 'memberCount' }, filters: { topic: 'topic', visibility: 'visibility', managed: 'managed' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'publicId', ownsPaging: false });
 const GROUP_MEMBER_LIST = Object.freeze({ search: ['displayName'], sorts: { name: 'displayName', role: 'roleCode' }, filters: { role: 'roleCode' }, defaultSort: 'name', defaultOrder: 'asc', tiebreak: 'publicId', ownsPaging: false });
-const THREAD_LIST = Object.freeze({ search: ['title', 'body', 'authorDisplayName'], sorts: { createdAt: 'createdAt', title: 'title' }, filters: { postType: 'postType', postId: 'id' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'id', ownsPaging: false });
+const THREAD_LIST = Object.freeze({ search: ['title', 'body', 'authorDisplayName'], sorts: { createdAt: 'createdAt', title: 'title', reactions: 'reactionTotal', comments: 'commentTotal' }, filters: { postType: 'postType', postId: 'id' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'id', ownsPaging: false });
+const BOOKMARK_LIST = Object.freeze({ search: ['title', 'excerpt', 'groupName'], sorts: { savedAt: 'savedAt', createdAt: 'createdAt' }, filters: {}, defaultSort: 'savedAt', defaultOrder: 'desc', tiebreak: 'postId' });
+const MEMBER_REPORT_LIST = Object.freeze({ search: ['memberName'], sorts: { createdAt: 'createdAt' }, filters: { status: 'status' }, defaultSort: 'createdAt', defaultOrder: 'desc', tiebreak: 'reportId' });
+/** What an account younger than a day may write in a day. */
+export const NEW_ACCOUNT_DAILY = Object.freeze({ post: 10, comment: 30 });
 const QUEUE_LIST = Object.freeze({ search: ['contentTitle', 'contentBody', 'authorDisplayName'], sorts: { priority: 'priority', createdAt: 'createdAt', reason: 'reasonCategory' }, filters: { targetType: 'targetType', reason: 'reasonCategory' }, defaultSort: 'createdAt', defaultOrder: 'asc', tiebreak: 'reportId', ownsPaging: false });
 const HISTORY_LIST = Object.freeze({ ...QUEUE_LIST, sorts: { ...QUEUE_LIST.sorts, decidedAt: 'decidedAt' }, defaultSort: 'decidedAt', defaultOrder: 'desc', ownsPaging: true });
 const DELETED_LIST = Object.freeze({ search: QUEUE_LIST.search, sorts: { createdAt: 'createdAt', deletedAt: 'deletedAt' }, filters: { targetType: 'targetType' }, defaultSort: 'deletedAt', defaultOrder: 'desc', tiebreak: 'contentKey' });
@@ -187,7 +197,7 @@ async function lockPlatformGroupContext(repository, tx, context, userId) {
   };
 }
 
-export function createCommunityService({ dbGateway, coordinator, auditWriter, repository = createCommunityRepository(), notifier = createNotificationWriter() }) {
+export function createCommunityService({ dbGateway, coordinator, auditWriter, repository = createCommunityRepository(), notifier = createNotificationWriter(), content = createCommunityContentRepository(), fileService = null }) {
   if (!dbGateway || typeof dbGateway.withTransaction !== 'function') throw new Error('Community requires DbGateway');
   if (!coordinator || typeof coordinator.runAuthorizedTransaction !== 'function') throw new Error('Community requires the shared trust-governance transaction coordinator');
   if (!auditWriter || typeof auditWriter.record !== 'function') throw new Error('Community requires the shared audit writer');
@@ -226,15 +236,53 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
     }
   }
 
+  async function assertMayWriteMore(tx, userId, kind) {
+    const written = await content.recentWritingOfNewAccount(tx, { userId, kind });
+    if (written !== null && written >= NEW_ACCOUNT_DAILY[kind]) throw fail(429, 'NEW_ACCOUNT_LIMIT', 'A new account can write only so much on its first day');
+  }
+
+  const unusable = () => new AppError({ statusCode: 422, code: 'FILE_NOT_USABLE', message: 'Upload the file again before saving', details: [{ field: 'attachments', message: 'Upload the file again before saving' }] });
+
+  /** Makes the post's files exactly the listed ones, in that order. Files taken off are deleted. */
+  async function setPostFiles(tx, { postId, userId, attachments }) {
+    const current = new Map((await content.listPostFiles(tx, [postId])).map((file) => [file.fileId, file]));
+    const fresh = attachments.filter((item) => !current.has(item.fileId));
+    if (fresh.length && !fileService) throw unusable();
+    const uploads = new Map((await content.listUnusedUploads(tx, { userId, fileIds: fresh.map((item) => item.fileId) })).map((file) => [file.fileId, file]));
+    if (fresh.some((item) => !uploads.has(item.fileId))) throw unusable();
+    const types = attachments.map((item) => (current.get(item.fileId) ?? uploads.get(item.fileId)).mediaType);
+    const documents = types.filter((type) => type === 'application/pdf').length;
+    if (documents > POST_LIMITS.documents || types.length - documents > POST_LIMITS.images) throw fail(422, 'TOO_MANY_FILES', `A post takes at most ${POST_LIMITS.images} images and ${POST_LIMITS.documents} PDF files`);
+
+    const kept = new Set(attachments.map((item) => item.fileId));
+    for (const file of current.values()) {
+      if (kept.has(file.fileId)) continue;
+      await content.removePostFile(tx, { postId, fileRowId: file.fileRowId });
+      await fileService?.markDeleted(tx, file.fileRowId);
+    }
+    for (const [position, item] of attachments.entries()) {
+      const existing = current.get(item.fileId);
+      if (existing) {
+        await content.updatePostFile(tx, { postId, fileRowId: existing.fileRowId, position, alt: item.alt });
+        continue;
+      }
+      const purpose = uploads.get(item.fileId).mediaType === 'application/pdf' ? 'post_document' : 'post_image';
+      const file = await fileService.attach(tx, { fileId: item.fileId, ownerUserId: userId, purpose, field: 'attachments' });
+      await content.addPostFile(tx, { postId, fileRowId: file.id, position, alt: item.alt });
+    }
+  }
+
+  const readJson = (value, fallback) => { try { return JSON.parse(value); } catch { return fallback; } };
+
   /** The author's own post or comment, locked, while it may still be changed. */
   async function lockOwnContent(tx, { liveContext, authContext, targetType, targetId }) {
     const group = requireActiveGroup(liveContext);
     requireMember(liveContext);
-    const content = /^[1-9]\d{0,19}$/u.test(String(targetId)) ? await repository.findContentForAuthorUpdate(tx, { targetType, targetId, groupId: group.id }) : null;
-    if (!content || content.visibility_status !== 'visible') throw notFound();
-    if (String(content.author_user_id) !== String(authContext.userId)) throw fail(403, 'FORBIDDEN', 'Only the author can change this content');
-    if (await repository.hasOpenReport(tx, { targetType, targetId: content.id })) throw fail(409, 'CONTENT_UNDER_REVIEW', 'This content was reported and cannot be changed until a moderator has decided');
-    return content;
+    const own = /^[1-9]\d{0,19}$/u.test(String(targetId)) ? await repository.findContentForAuthorUpdate(tx, { targetType, targetId, groupId: group.id }) : null;
+    if (!own || own.visibility_status !== 'visible') throw notFound();
+    if (String(own.author_user_id) !== String(authContext.userId)) throw fail(403, 'FORBIDDEN', 'Only the author can change this content');
+    if (await repository.hasOpenReport(tx, { targetType, targetId: own.id })) throw fail(409, 'CONTENT_UNDER_REVIEW', 'This content was reported and cannot be changed until a moderator has decided');
+    return own;
   }
 
   /** A page of reports for one of the moderation views, with the reader's own reports marked. */
@@ -615,8 +663,10 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
       const pageSize = parsePageSize(limit === undefined ? undefined : String(limit));
       const pageOffset = Number.isSafeInteger(Number(offset)) && Number(offset) >= 0 ? Number(offset) : 0;
       const viewerUserId = authContext?.userId ?? null;
+      const tag = typeof query?.tag === 'string' && normalizeTag(query.tag) ? normalizeTag(query.tag).slice(0, POST_LIMITS.tagLength) : null;
+      const savedOnly = query?.saved === '1';
       const load = async (tx, group) => {
-        const result = await repository.listThreadPosts(tx, { groupId: group.id, viewerUserId, pageSize, pageOffset, list });
+        const result = await repository.listThreadPosts(tx, { groupId: group.id, viewerUserId, pageSize, pageOffset, list, tag, savedOnly });
         const posts = result.found ? result.found.rows : result.posts;
         const paging = result.found ? { pagination: result.found.pagination } : {};
         if (posts.length === 0) return { group: publicGroup(group), posts: [], comments: [], ...paging };
@@ -625,10 +675,20 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
         const open = new Set(viewerUserId ? await repository.listOpenProfiles(tx, {
           viewerUserId, publicIds: [...new Set([...posts, ...comments].map((item) => item.authorPublicId).filter(Boolean))],
         }) : []);
-        const linked = (item) => ({ ...item, authorPublicId: open.has(item.authorPublicId) ? item.authorPublicId : null });
+        // A profile link and a picture are given only for people whose profile this reader can open.
+        const linked = (item) => (open.has(item.authorPublicId)
+          ? { ...item, authorAvatarId: item.authorAvatarId ?? null }
+          : { ...item, authorPublicId: null, authorAvatarId: null });
+        const asList = (value) => (typeof value === 'string' ? JSON.parse(value) : value ?? []);
         return {
           group: publicGroup(group), ...paging,
-          posts: posts.map(linked).map((post) => ({ ...post, isMine: Number(post.isMine ?? 0) === 1, viewerReaction: viewerUserId ? normalizeViewerReaction(post.viewerReaction) : null })),
+          posts: posts.map(linked).map(({ tagList, fileList, ...post }) => ({
+            ...post, isMine: Number(post.isMine ?? 0) === 1, bookmarked: Number(post.bookmarked ?? 0) === 1,
+            reactionTotal: Number(post.reactionTotal ?? 0), commentTotal: Number(post.commentTotal ?? 0),
+            viewerReaction: viewerUserId ? normalizeViewerReaction(post.viewerReaction) : null,
+            tags: [...asList(tagList)].sort(),
+            files: [...asList(fileList)].sort((left, right) => left.position - right.position).map(({ position, ...file }) => file),
+          })),
           comments: comments.map(linked).map((comment) => ({ ...comment, isMine: Number(comment.isMine ?? 0) === 1, viewerReaction: viewerUserId ? normalizeViewerReaction(comment.viewerReaction) : null })),
         };
       };
@@ -653,6 +713,7 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
         action: async ({ tx, liveContext }) => {
           requireActiveGroup(liveContext);
           requireMember(liveContext);
+          await assertMayWriteMore(tx, authContext.userId, 'post');
           const id = await repository.insertPost(tx, {
             groupId: liveContext.community.group.id,
             authorUserId: authContext.userId,
@@ -660,7 +721,10 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
             title: input.title,
             body: input.body,
           });
-          return { statusCode: 201, data: { id, title: input.title, body: input.body, postType: input.postType } };
+          if (input.attachments.length) await setPostFiles(tx, { postId: id, userId: authContext.userId, attachments: input.attachments });
+          if (input.tags.length) await content.replaceTags(tx, { postId: id, tags: input.tags });
+          await content.deleteDraft(tx, { userId: authContext.userId, groupId: liveContext.community.group.id });
+          return { statusCode: 201, data: { id, title: input.title, body: input.body, postType: input.postType, tags: input.tags } };
         },
       });
     },
@@ -670,10 +734,24 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
       const input = parseContentEdit(payload, targetType);
       return transact({ authContext, groupPublicId,
         action: async ({ tx, liveContext }) => {
-          const content = await lockOwnContent(tx, { liveContext, authContext, targetType, targetId });
-          const changed = content.body !== input.body || content.title !== input.title;
-          if (changed) await repository.updateContentText(tx, { targetType, targetId: content.id, ...input });
-          return { statusCode: 200, data: { id: content.id, ...input, edited: changed } };
+          const own = await lockOwnContent(tx, { liveContext, authContext, targetType, targetId });
+          let changed = own.body !== input.body || own.title !== input.title;
+          if (input.tags !== undefined) {
+            const before = (await content.listTags(tx, [own.id])).map((row) => row.tag);
+            if (before.join('\n') !== [...input.tags].sort().join('\n')) {
+              await content.replaceTags(tx, { postId: own.id, tags: input.tags });
+              changed = true;
+            }
+          }
+          if (input.attachments !== undefined) {
+            const before = (await content.listPostFiles(tx, [own.id])).map((file) => [file.fileId, file.alt ?? null]);
+            if (JSON.stringify(before) !== JSON.stringify(input.attachments.map((item) => [item.fileId, item.alt]))) {
+              await setPostFiles(tx, { postId: own.id, userId: authContext.userId, attachments: input.attachments });
+              changed = true;
+            }
+          }
+          if (changed) await repository.updateContentText(tx, { targetType, targetId: own.id, title: input.title, body: input.body });
+          return { statusCode: 200, data: { id: own.id, title: input.title, body: input.body, edited: changed } };
         },
       });
     },
@@ -682,8 +760,8 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
     async deleteContent({ authContext, groupPublicId, targetType, targetId }) {
       return transact({ authContext, groupPublicId,
         action: async ({ tx, liveContext }) => {
-          const content = await lockOwnContent(tx, { liveContext, authContext, targetType, targetId });
-          await repository.updateContentVisibility(tx, targetType, content.id, 'deleted_by_author');
+          const own = await lockOwnContent(tx, { liveContext, authContext, targetType, targetId });
+          await repository.updateContentVisibility(tx, targetType, own.id, 'deleted_by_author');
           return { statusCode: 204, data: null };
         },
       });
@@ -695,6 +773,7 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
         action: async ({ tx, liveContext }) => {
           requireActiveGroup(liveContext);
           requireMember(liveContext);
+          await assertMayWriteMore(tx, authContext.userId, 'comment');
           const post = await repository.findVisiblePostForUpdate(tx, postId, liveContext.community.group.id);
           if (!post) throw notFound();
           let depth = 1;
@@ -737,6 +816,119 @@ export function createCommunityService({ dbGateway, coordinator, auditWriter, re
           if (!target) throw notFound();
           await repository.upsertReaction(tx, { targetType, userId: authContext.userId, targetId: target.id, reactionType });
           return { statusCode: 200, data: { targetType, targetId, reactionType } };
+        },
+      });
+    },
+
+    async listGroupTags({ authContext, groupPublicId }) {
+      return transact({ authContext, groupPublicId, readOnly: true, action: async ({ tx, liveContext }) => ({ tags: await content.listGroupTags(tx, requireReadableGroup(liveContext).id) }) });
+    },
+
+    async getDraft({ authContext, groupPublicId }) {
+      return transact({ authContext, groupPublicId, readOnly: true, action: async ({ tx, liveContext }) => {
+        requireMember(liveContext);
+        const row = await content.findDraft(tx, { userId: authContext.userId, groupId: liveContext.community.group.id });
+        if (!row) return { draft: null };
+        const saved = readJson(row.filesJson, []);
+        // A file removed or used since the draft was saved is left out.
+        const usable = new Map((await content.listUnusedUploads(tx, { userId: authContext.userId, fileIds: saved.map((item) => item.fileId) }))
+          .map((file) => [file.fileId, { ...file, byteSize: Number(file.byteSize) }]));
+        return { draft: {
+          postType: row.postType, title: row.title, body: row.body, tags: readJson(row.tagsJson, []), updatedAt: row.updatedAt,
+          files: saved.filter((item) => usable.has(item.fileId)).map((item) => ({ ...usable.get(item.fileId), alt: item.alt })),
+        } };
+      } });
+    },
+
+    async saveDraft({ authContext, groupPublicId, payload }) {
+      const input = parseDraft(payload);
+      const empty = !input.title.trim() && !input.body.trim() && !input.tags.length && !input.attachments.length;
+      return transact({ authContext, groupPublicId, action: async ({ tx, liveContext }) => {
+        requireActiveGroup(liveContext);
+        requireMember(liveContext);
+        const key = { userId: authContext.userId, groupId: liveContext.community.group.id };
+        if (empty) await content.deleteDraft(tx, key);
+        else await content.saveDraft(tx, { ...key, postType: input.postType, title: input.title, body: input.body, tagsJson: JSON.stringify(input.tags), filesJson: JSON.stringify(input.attachments) });
+        return { statusCode: 200, data: { saved: !empty } };
+      } });
+    },
+
+    async discardDraft({ authContext, groupPublicId }) {
+      return transact({ authContext, groupPublicId, action: async ({ tx, liveContext }) => {
+        requireMember(liveContext);
+        await content.deleteDraft(tx, { userId: authContext.userId, groupId: liveContext.community.group.id });
+        return { statusCode: 204, data: null };
+      } });
+    },
+
+    /** Anyone who can read a post may keep it for later, and only they see that. */
+    async setBookmark({ authContext, groupPublicId, postId, saved }) {
+      return transact({ authContext, groupPublicId, action: async ({ tx, liveContext }) => {
+        const group = requireReadableGroup(liveContext);
+        const post = /^[1-9]\d{0,19}$/u.test(String(postId)) ? await repository.findVisiblePostForUpdate(tx, postId, group.id) : null;
+        if (!post) throw notFound();
+        await content[saved ? 'addBookmark' : 'removeBookmark'](tx, { userId: authContext.userId, postId: post.id });
+        return { statusCode: 200, data: { postId: String(post.id), bookmarked: saved } };
+      } });
+    },
+
+    async listBookmarks({ authContext, query = undefined }) {
+      if (!authContext?.userId) throw unauthorized();
+      const list = parseListQuery({ limit: 20, ...query }, BOOKMARK_LIST);
+      return dbGateway.withTransaction(async (tx) => {
+        const found = await content.listBookmarks(tx, { userId: authContext.userId, list });
+        return { items: found.rows, pagination: found.pagination };
+      });
+    },
+
+    mayOpenPostFile: (tx, { viewerUserId, file }) => content.mayOpenPostFile(tx, { viewerUserId, fileRowId: file.id }),
+
+    async reportMember({ authContext, groupPublicId, userPublicId, payload, requestId }) {
+      const input = parseMemberReport(payload);
+      return transact({ authContext, groupPublicId,
+        auditEvent: { requestId, actionCode: 'COMMUNITY_MEMBER_REPORTED', targetType: 'group_member', targetRef: String(userPublicId).slice(0, 64), outcome: 'success', metadata: { reasonCategory: input.reasonCategory } },
+        action: async ({ tx, liveContext }) => {
+          const group = requireActiveGroup(liveContext);
+          requireMember(liveContext);
+          const member = await content.findActiveMemberByPublicId(tx, { groupId: group.id, userPublicId });
+          if (!member) throw notFound();
+          if (String(member.userId) === String(authContext.userId)) throw fail(403, 'FORBIDDEN', 'You cannot report yourself');
+          try {
+            const reportId = await content.insertMemberReport(tx, { groupId: group.id, reporterUserId: authContext.userId, reportedUserId: member.userId, reasonCode: input.reasonCategory, details: input.details });
+            const moderators = await repository.listGroupUserIds(tx, group.id, { roles: MODERATOR_ROLES });
+            await tell(tx, group, authContext.userId, { event: 'GROUP_REPORT_WAITING', to: moderators.filter((id) => String(id) !== String(member.userId)), subjectRef: group.public_id, params: { groupId: group.public_id } });
+            return { statusCode: 201, data: { reportId, status: 'open' } };
+          } catch (error) {
+            if (error?.errno === 1062 || error?.code === 'ER_DUP_ENTRY') throw fail(409, 'DUPLICATE_OPEN_REPORT', 'You already have an active report for this member');
+            throw error;
+          }
+        },
+      });
+    },
+
+    async memberReports({ authContext, groupPublicId, query = undefined }) {
+      const list = parseListQuery({ limit: 20, ...query }, MEMBER_REPORT_LIST);
+      return transact({ authContext, groupPublicId, readOnly: true, action: async ({ tx, liveContext }) => {
+        requireModerator(liveContext);
+        const found = await content.listMemberReports(tx, { groupId: liveContext.community.group.id, viewerUserId: authContext.userId, list });
+        return { items: found.rows.map((row) => ({ ...row, reportedByMe: Number(row.reportedByMe) === 1 })), pagination: found.pagination };
+      } });
+    },
+
+    async decideMemberReport({ authContext, groupPublicId, reportId, payload, requestId }) {
+      const input = parseMemberReportDecision(payload);
+      return transact({ authContext, groupPublicId,
+        auditEvent: { requestId, actionCode: `COMMUNITY_MEMBER_REPORT_${input.decision.toUpperCase()}`, targetType: 'group_member_report', targetRef: String(reportId).slice(0, 20), outcome: 'success' },
+        action: async ({ tx, liveContext }) => {
+          const group = requireActiveGroup(liveContext);
+          requireModerator(liveContext);
+          const report = /^[1-9]\d{0,19}$/u.test(String(reportId)) ? await content.findMemberReportForUpdate(tx, { reportId, groupId: group.id }) : null;
+          // Nobody learns of, or decides, a report about themselves.
+          if (!report || String(report.reportedUserId) === String(authContext.userId)) throw notFound();
+          if (String(report.reporterUserId) === String(authContext.userId)) throw ownReport();
+          if (report.status !== 'open') throw fail(409, 'STATE_CONFLICT', 'This report has already been handled');
+          await content.decideMemberReport(tx, { reportId: report.id, status: input.decision, note: input.note, handlerUserId: authContext.userId });
+          return { statusCode: 200, data: { reportId: String(report.id), status: input.decision } };
         },
       });
     },

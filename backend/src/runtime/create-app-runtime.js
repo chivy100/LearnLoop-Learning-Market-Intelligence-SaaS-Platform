@@ -266,6 +266,8 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
   });
   const skillCheckService = createSkillCheckService({ dbGateway, now });
   const growthEvidenceRouter = createGrowthEvidenceRouter({ evidenceService, authenticateMiddleware, rateLimiters, now });
+  fileService.allow('avatar', personalGrowthService.mayOpenProfilePicture);
+  fileService.allow('cover', personalGrowthService.mayOpenProfilePicture);
   const personalGrowthRouter = createPersonalGrowthRouter({
     service: personalGrowthService,
     skillCheckService,
@@ -425,7 +427,9 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
       jsonBodyLimit: config.JSON_BODY_LIMIT_BYTES,
       now,
     });
-  const communityService = createCommunityService({ dbGateway, coordinator, auditWriter });
+  const communityService = createCommunityService({ dbGateway, coordinator, auditWriter, fileService });
+  fileService.allow('post_image', communityService.mayOpenPostFile);
+  fileService.allow('post_document', communityService.mayOpenPostFile);
   const communityRouter = createCommunityRouter({ communityService, authenticateMiddleware, rateLimiters, now });
   const platformModerationRouter = createPlatformModerationRouter({ communityService, authenticateMiddleware, rateLimiters, now });
   const learningPulseService = createLearningPulseService({

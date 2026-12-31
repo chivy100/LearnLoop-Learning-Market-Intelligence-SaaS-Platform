@@ -196,6 +196,25 @@ export function createPersonalGrowthService({
     if (roles.includes('employer') && !hasInternalOrgRole(roles)) throw forbidden();
   }
 
+  const picture = (value) => (value ? (typeof value === 'string' ? JSON.parse(value) : value) : null);
+  const words = (value) => (value ? String(value).split('\n').filter(Boolean) : []);
+  const ownProfile = (row) => ({
+    headline: row?.headline ?? null, bio: row?.bio ?? null, interests: words(row?.interests), languages: row?.languages ?? null,
+    headlineVisibility: row?.headline_visibility ?? 'private', bioVisibility: row?.bio_visibility ?? 'private',
+    interestsVisibility: row?.interests_visibility ?? 'private', skillsVisibility: row?.skills_visibility ?? 'private',
+    activityVisibility: row?.activity_visibility ?? 'private', photoVisibility: row?.photo_visibility ?? 'private',
+    avatar: picture(row?.avatar), cover: picture(row?.cover), updatedAt: row?.updated_at ?? null,
+  });
+
+  /** Swaps a profile picture: the new upload is tied to the profile and the old one is deleted. */
+  async function swapPicture(tx, { ownerUserId, purpose, fileId, currentRowId, current }) {
+    if (fileId === (current?.fileId ?? null)) return undefined;
+    if (!fileService) throw new AppError({ statusCode: 422, code: 'FILE_NOT_USABLE', message: 'Upload the file again before saving' });
+    const next = fileId === null ? null : await fileService.attach(tx, { fileId, ownerUserId, purpose, field: `${purpose}FileId` });
+    if (currentRowId) await fileService.markDeleted(tx, currentRowId);
+    return next?.id ?? null;
+  }
+
   return Object.freeze({
     async getPublicProfile({ authContext, publicUserRef }) {
       const viewerUserId = requireOwner(authContext);
@@ -204,18 +223,32 @@ export function createPersonalGrowthService({
         const target = await repository.findPublicProfileTarget(tx, publicUserRef, viewerUserId);
         if (!target) throw notFound();
         const profile = await repository.findPublicLearnerProfile(tx, target.id);
+        // Only what the owner chose to show leaves the server, also when the owner looks at their own page.
+        const shown = (name) => profile?.[`${name}_visibility`] === 'public_in_community';
+        const avatar = shown('photo') ? picture(profile.avatar) : null;
+        const cover = shown('photo') ? picture(profile.cover) : null;
+        const interests = shown('interests') ? words(profile.interests) : [];
+        const skills = shown('skills') ? (await repository.listShownSkills(tx, target.id)).map((row) => ({
+          name: row.name, level: row.verified_level ?? row.proficiency_level, verification: row.verification_status,
+        })) : [];
         return {
           displayName: target.display_name,
-          ...(profile?.headline_visibility === 'public_in_community' && profile.headline ? { headline: profile.headline } : {}),
-          ...(profile?.bio_visibility === 'public_in_community' && profile.bio ? { bio: profile.bio } : {}),
+          ...(shown('headline') && profile.headline ? { headline: profile.headline } : {}),
+          ...(shown('bio') && profile.bio ? { bio: profile.bio } : {}),
+          ...(avatar ? { avatar } : {}),
+          ...(cover ? { cover } : {}),
+          ...(interests.length ? { interests } : {}),
+          ...(shown('interests') && profile.languages ? { languages: profile.languages } : {}),
+          ...(skills.length ? { skills } : {}),
+          ...(shown('activity') ? { activity: await repository.communityActivity(tx, { targetUserId: target.id, viewerUserId }) } : {}),
         };
       });
     },
+    mayOpenProfilePicture: (tx, { viewerUserId, file }) => repository.mayOpenProfilePicture(tx, { viewerUserId, fileRowId: file.id }),
     async getProfile({ authContext }) {
       const ownerUserId = requireOwner(authContext);
       return dbGateway.withTransaction(async (tx) => {
-        const row = await repository.findLearnerProfile(tx, ownerUserId);
-        return row ? { headline: row.headline, bio: row.bio, headlineVisibility: row.headline_visibility, bioVisibility: row.bio_visibility, updatedAt: row.updated_at } : { headline: null, bio: null, headlineVisibility: 'private', bioVisibility: 'private', updatedAt: null };
+        return ownProfile(await repository.findLearnerProfile(tx, ownerUserId));
       });
     },
     async patchProfile({ authContext, payload }) {
@@ -225,9 +258,18 @@ export function createPersonalGrowthService({
         await lockOwner(tx, authContext);
         const existing = await repository.lockLearnerProfileId(tx, ownerUserId);
         if (!existing) await repository.insertEmptyLearnerProfile(tx, ownerUserId);
-        await repository.updateLearnerProfile(tx, ownerUserId, dto);
-        const row = await repository.findUpdatedLearnerProfile(tx, ownerUserId);
-        return { headline: row.headline, bio: row.bio, headlineVisibility: row.headline_visibility, bioVisibility: row.bio_visibility, updatedAt: row.updated_at };
+        const { avatarFileId, coverFileId, interests, ...changes } = dto;
+        if (interests !== undefined) changes.interests = [...new Set(interests)].join('\n') || null;
+        if (avatarFileId !== undefined || coverFileId !== undefined) {
+          const before = await repository.findLearnerProfile(tx, ownerUserId);
+          for (const [purpose, fileId] of [['avatar', avatarFileId], ['cover', coverFileId]]) {
+            if (fileId === undefined) continue;
+            const next = await swapPicture(tx, { ownerUserId, purpose, fileId, currentRowId: before?.[`${purpose}_file_id`], current: picture(before?.[purpose]) });
+            if (next !== undefined) changes[`${purpose}FileId`] = next;
+          }
+        }
+        if (Object.keys(changes).length) await repository.updateLearnerProfile(tx, ownerUserId, changes);
+        return ownProfile(await repository.findUpdatedLearnerProfile(tx, ownerUserId));
       });
     },
     async listSkills({ query = undefined, authContext, pagination = null, paginated = false }) {

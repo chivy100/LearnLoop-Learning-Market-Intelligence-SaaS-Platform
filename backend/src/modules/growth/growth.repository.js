@@ -1,4 +1,5 @@
 import { runListQuery } from '../../shared/list-query.js';
+import { READABLE_GROUP } from '../community/community-content.repository.js';
 
 /**
  * Persistence layer for the Growth module (profile, skills, evidence, reviews,
@@ -33,7 +34,22 @@ const PROFILE_COLUMNS = Object.freeze({
   bio: 'bio',
   headlineVisibility: 'headline_visibility',
   bioVisibility: 'bio_visibility',
+  interests: 'interests',
+  languages: 'languages',
+  interestsVisibility: 'interests_visibility',
+  skillsVisibility: 'skills_visibility',
+  activityVisibility: 'activity_visibility',
+  photoVisibility: 'photo_visibility',
+  avatarFileId: 'avatar_file_id',
+  coverFileId: 'cover_file_id',
 });
+
+const pictureOf = (column, name) => `(SELECT JSON_OBJECT('fileId', f.public_id, 'name', f.original_name, 'mediaType', f.media_type, 'byteSize', f.byte_size, 'width', f.width, 'height', f.height)
+      FROM stored_files f WHERE f.id = lp.${column} AND f.deleted_at IS NULL) AS ${name}`;
+const PROFILE_SELECT = `SELECT lp.user_id, lp.headline, lp.bio, lp.interests, lp.languages, lp.headline_visibility, lp.bio_visibility,
+      lp.interests_visibility, lp.skills_visibility, lp.activity_visibility, lp.photo_visibility, lp.avatar_file_id, lp.cover_file_id,
+      ${pictureOf('avatar_file_id', 'avatar')}, ${pictureOf('cover_file_id', 'cover')}, lp.updated_at
+   FROM learner_profiles lp WHERE lp.user_id = ? LIMIT 1`;
 
 /** What a page needs to offer the file of an evidence row; null when the evidence is a link. */
 const evidenceFile = (alias) => `(SELECT JSON_OBJECT('fileId', f.public_id, 'name', f.original_name, 'mediaType', f.media_type, 'byteSize', f.byte_size, 'scanStatus', f.scan_status)
@@ -331,19 +347,53 @@ export function createGrowthRepository() {
     },
 
     async findPublicLearnerProfile(tx, targetUserId) {
-      const [rows] = await tx.execute(
-        'SELECT headline, bio, headline_visibility, bio_visibility FROM learner_profiles WHERE user_id = ? LIMIT 1',
-        [targetUserId],
-      );
+      const [rows] = await tx.execute(PROFILE_SELECT, [targetUserId]);
       return rows[0] ?? null;
     },
 
     async findLearnerProfile(tx, ownerUserId) {
-      const [rows] = await tx.execute(
-        'SELECT user_id, headline, bio, headline_visibility, bio_visibility, updated_at FROM learner_profiles WHERE user_id = ? LIMIT 1',
-        [ownerUserId],
-      );
+      const [rows] = await tx.execute(PROFILE_SELECT, [ownerUserId]);
       return rows[0] ?? null;
+    },
+
+    /** Skills the owner chose to show: what they are and how they were checked, nothing else. */
+    async listShownSkills(tx, targetUserId) {
+      const [rows] = await tx.execute(
+        `SELECT cs.name, us.proficiency_level, us.verification_status, us.verified_level
+           FROM user_skills us JOIN canonical_skills cs ON cs.id = us.canonical_skill_id
+          WHERE us.owner_user_id = ? AND us.archived_at IS NULL ORDER BY cs.name LIMIT 30`,
+        [targetUserId],
+      );
+      return rows;
+    },
+
+    /** What someone wrote, counted and listed only in groups this reader can open. */
+    async communityActivity(tx, { targetUserId, viewerUserId }) {
+      const readable = `FROM community_posts p JOIN study_groups sg ON sg.id = p.study_group_id JOIN users viewer ON viewer.id = ?
+        WHERE p.author_user_id = ? AND p.visibility_status = 'visible' AND ${READABLE_GROUP}`;
+      const [counts] = await tx.execute(
+        `SELECT (SELECT COUNT(*) ${readable}) AS posts,
+            (SELECT COUNT(*) FROM post_comments c JOIN community_posts p ON p.id = c.community_post_id AND p.visibility_status = 'visible'
+               JOIN study_groups sg ON sg.id = p.study_group_id JOIN users viewer ON viewer.id = ?
+              WHERE c.author_user_id = ? AND c.visibility_status = 'visible' AND ${READABLE_GROUP}) AS comments`,
+        [viewerUserId, targetUserId, viewerUserId, targetUserId],
+      );
+      const [recent] = await tx.execute(
+        `SELECT p.id AS postId, p.title, p.created_at AS createdAt, sg.public_id AS groupPublicId, sg.name AS groupName
+           ${readable} ORDER BY p.created_at DESC, p.id DESC LIMIT 5`,
+        [viewerUserId, targetUserId],
+      );
+      return { posts: Number(counts[0].posts), comments: Number(counts[0].comments), recent };
+    },
+
+    async mayOpenProfilePicture(tx, { viewerUserId, fileRowId }) {
+      const [rows] = await tx.execute(
+        `SELECT 1 AS allowed FROM learner_profiles lp JOIN users target ON target.id = lp.user_id
+          WHERE (lp.avatar_file_id = ? OR lp.cover_file_id = ?) AND lp.photo_visibility = 'public_in_community' AND target.status = 'active'
+            AND ${PROFILE_OPEN_TO_VIEWER} LIMIT 1`,
+        [fileRowId, fileRowId, viewerUserId, viewerUserId, viewerUserId],
+      );
+      return rows.length > 0;
     },
 
     async lockLearnerProfileId(tx, ownerUserId) {
@@ -372,10 +422,7 @@ export function createGrowthRepository() {
     },
 
     async findUpdatedLearnerProfile(tx, ownerUserId) {
-      const [rows] = await tx.execute(
-        'SELECT headline, bio, headline_visibility, bio_visibility, updated_at FROM learner_profiles WHERE user_id = ? LIMIT 1',
-        [ownerUserId],
-      );
+      const [rows] = await tx.execute(PROFILE_SELECT, [ownerUserId]);
       return rows[0] ?? null;
     },
 

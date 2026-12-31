@@ -48,9 +48,9 @@
     {
       "schemaVersion": 1,
       "id": "g6-domain",
-      "version": 18,
+      "version": 19,
       "sourceManifest": "manifest.g6-domain.json",
-      "sourceManifestSha256": "43271f8f2ef57b00f74a94d4993d161ac9c6be6c6d2bbb39c9d3edd42f28b9ca",
+      "sourceManifestSha256": "eaf89ba5e79dc398d3772442198243995e460df6072c726795fe728565b42644",
       "status": "PO_APPROVED",
       "migrationIds": [
         "010_selected_v1_progress_and_proposals",
@@ -75,7 +75,8 @@
         "029_support_followup_and_identity_requests",
         "030_verified_level_and_archive",
         "031_files_and_mfa",
-        "032_assessments"
+        "032_assessments",
+        "033_profiles_and_posts"
       ],
       "migrationChecksums": {
         "010_selected_v1_progress_and_proposals": "283cff760e35c555b3eae457881d19388b0e78328748d73e48a177f7ca5236da",
@@ -100,9 +101,10 @@
         "029_support_followup_and_identity_requests": "87f7716784144339be6c88af26b8fbbe82cf4c2052101beeb15c4901bbec1c0f",
         "030_verified_level_and_archive": "5c8c9273be05cac1a53f47a5fde730b1f15f50548cf59332333d12c038f8f76c",
         "031_files_and_mfa": "4d6439bf3fb407df9ac39584ada38f28e3abb30733bdaae760b5e8d762e1bda9",
-        "032_assessments": "668c49ea4de473c1fdb64c8343ac740891c7993d7d615ab8c568cfa3d14c98f9"
+        "032_assessments": "668c49ea4de473c1fdb64c8343ac740891c7993d7d615ab8c568cfa3d14c98f9",
+        "033_profiles_and_posts": "9aa069faba0baf9ddf7c859cc8b04916af82a802a6f01d87776b90e9f21f62a4"
       },
-      "scopeRationale": "Everything added after the base tables: migrations 010 through 032.",
+      "scopeRationale": "Everything added after the base tables: migrations 010 through 033.",
       "scopeConstraint": "Forward-only. Back up a database that holds data before applying.",
       "requiredReferenceData": "None. Demo data is loaded separately.",
       "excluded": {
@@ -112,12 +114,12 @@
         "batch-007-scheduled-p3-snapshots": "Not part of this profile.",
         "batch-007-p5-ledger": "Not part of this profile."
       },
-      "profileSha256": "8d41d6a1083dd25083d90f1774d2e4fcbc3c730a3767497285d04aac8f7e71a0",
+      "profileSha256": "f3991f24da764610801bbfdce3e4ecdc6c6f8e44b844d5b72c6e9f9aa91bac7f",
       "approval": {
         "authority": "PO",
-        "decisionRef": "V2 build delegated by the project owner on 2026-12-31; each choice is listed in docs/v2/decisions.md for review.",
-        "approvedAt": "2026-12-31T08:38:46.986Z",
-        "profileSha256": "8d41d6a1083dd25083d90f1774d2e4fcbc3c730a3767497285d04aac8f7e71a0"
+        "decisionRef": "V2 build delegated by the project owner on 2026-12-31; choices listed in docs/v2/decisions.md",
+        "approvedAt": "2026-12-31T09:11:45.740Z",
+        "profileSha256": "f3991f24da764610801bbfdce3e4ecdc6c6f8e44b844d5b72c6e9f9aa91bac7f"
       },
       "baseProfile": {
         "id": "g5-foundation",

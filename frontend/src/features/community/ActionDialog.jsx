@@ -5,7 +5,7 @@ import Dialog from '../../components/ui/dialog.jsx';
 import { t } from '../../i18n/locale.js';
 
 /** One decision in a dialog. It closes only when the action worked; a refusal is shown inside. */
-export default function ActionDialog({ title, description, confirmLabel = t('Xác nhận'), danger = false, ready = true, onConfirm, onClose, children }) {
+export default function ActionDialog({ title, description, confirmLabel = t('Xác nhận'), danger = false, ready = true, onConfirm, onClose, className = '', children }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
@@ -23,7 +23,7 @@ export default function ActionDialog({ title, description, confirmLabel = t('Xá
   }
 
   return (
-    <Dialog open title={title} description={description} onClose={() => { if (!busy) onClose(); }}>
+    <Dialog open className={className} title={title} description={description} onClose={() => { if (!busy) onClose(); }}>
       <form className="grid gap-4" onSubmit={submit} aria-busy={busy}>
         <CanonicalErrorAlert error={error} />
         {children}

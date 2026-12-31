@@ -36,6 +36,10 @@ Dọn tệp không dùng, nhắc hạn và các việc định kỳ chạy trong
 
 Mỗi lần xuất bản tạo một phiên bản không đổi; bài đã giao giữ đúng phiên bản đó. Thời gian, số lần làm và điểm chỉ do máy chủ quyết định; hết giờ, máy chủ tự nộp kể cả khi người học đã đóng trang. Đáp án đúng chỉ hiện khi đề cho phép và không còn ai nộp được nữa. Bài tự luyện không đổi trạng thái kỹ năng; trạng thái "đã đánh giá" chỉ đến từ bài được giao, có người chấm cho đạt.
 
+### Hồ sơ và cộng đồng
+
+Mỗi phần hồ sơ (ảnh, tiêu đề, giới thiệu, sở thích, kỹ năng, hoạt động) có phạm vi riêng, mặc định riêng tư; "công khai" nghĩa là người chung nhóm học tập, không phải cả Internet. Máy chủ chỉ trả phần đã mở, kể cả khi chủ hồ sơ tự xem. Bài viết dùng một tập định dạng nhỏ được đọc thành thành phần giao diện; chữ người dùng gõ không bao giờ được coi là HTML. Tệp đính kèm mở được theo đúng quyền đọc bài. Mỗi người một bản nháp trong mỗi nhóm. Báo cáo về thành viên do chủ nhóm và điều phối viên xử lý, người bị báo cáo không thấy, người gửi không tự quyết; quyền của Platform Moderator không mở rộng. Tài khoản chưa đủ 24 giờ được tối đa 10 bài và 30 bình luận một ngày. Ảnh được cắt giữa tự động, chưa có công cụ cắt thủ công. Danh bạ thành viên, theo dõi nhau, khiếu nại quyết định kiểm duyệt để sau (V2.x); không có điểm thưởng, bảng xếp hạng hay nhắn tin riêng.
+
 ### Khi cần nhiều tiến trình
 
 Giới hạn tần suất và chống gửi lặp đang nằm trong bộ nhớ của một tiến trình. Trước khi chạy từ hai tiến trình trở lên phải chuyển hai phần này sang nơi dùng chung. Tệp tải lên cũng phải chuyển sang nơi mọi tiến trình đọc được.

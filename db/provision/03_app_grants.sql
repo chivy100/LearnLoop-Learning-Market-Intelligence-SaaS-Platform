@@ -37,6 +37,10 @@ GRANT SELECT, INSERT, DELETE ON learnloop_dev.analytics_query_releases TO 'learn
 GRANT INSERT ON learnloop_dev.support_sender_events TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.cohort_memberships TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.cohorts TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON learnloop_dev.community_post_bookmarks TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.community_post_drafts TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.community_post_files TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON learnloop_dev.community_post_tags TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.community_posts TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.consent_records TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.content_reactions TO 'learnloop_app'@'localhost';
@@ -48,6 +52,7 @@ GRANT SELECT, INSERT, UPDATE ON learnloop_dev.education_units TO 'learnloop_app'
 GRANT INSERT ON learnloop_dev.feedback_restricted_linkages TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE (seen_history_id, seen_disclosures) ON learnloop_dev.feedback_sender_refs TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.feedback_submissions TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, UPDATE ON learnloop_dev.group_member_reports TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.group_memberships TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.group_owner_offers TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.import_batches TO 'learnloop_app'@'localhost';

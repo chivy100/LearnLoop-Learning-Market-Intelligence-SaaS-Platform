@@ -21,6 +21,7 @@ import { cleanSyntheticTitle } from '../components/ui/display-hygiene.js';
 import { intlLocale, t } from '../i18n/locale.js';
 import { CONTENT_STATUS_LABELS, MODERATION_DECISION_LABELS, REPORT_REASON_LABELS, VISIBILITY_META, visibilityLabel } from '../features/community/community-shared.js';
 import Toast from '../components/ui/toast.jsx';
+import MemberReports from '../features/community/MemberReports.jsx';
 
 const ACTIONS = [
   ['hide', t('Ẩn nội dung')],
@@ -63,6 +64,8 @@ export default function ModerationQueuePage() {
   const [drafts, setDrafts] = useState({});
   const view = list.filters.view ?? '';
   const hiddenView = view === 'hidden';
+  // Reports about people are a list of their own, not part of the content queue.
+  const membersView = view === 'members';
   // Decisions already made and content the author deleted are there to read, not to act on.
   const readOnlyView = view === 'history' || view === 'deleted';
   const [group, setGroup] = useState(null);
@@ -79,6 +82,7 @@ export default function ModerationQueuePage() {
     // A slow answer for a tab that is no longer open must not fill the one that is.
     latestLoad.current += 1;
     const mine = latestLoad.current;
+    if (membersView) { setLoading(false); return; }
     setLoading(true);
     setError(null);
     try {
@@ -91,7 +95,7 @@ export default function ModerationQueuePage() {
     } finally {
       if (mine === latestLoad.current) setLoading(false);
     }
-  }, [groupId, offset, platform, list.params]);
+  }, [groupId, offset, platform, list.params, membersView]);
 
   useEffect(() => {
     setOffset(0);
@@ -157,7 +161,8 @@ export default function ModerationQueuePage() {
         {notice && <Toast onDismiss={() => setNotice('')}>{notice}</Toast>}
       </div>
 
-      <Tabs label={t('Chọn danh sách kiểm duyệt')} items={[['', t('Chờ xử lý')], ['hidden', t('Đã ẩn hoặc gỡ')], ['history', t('Lịch sử quyết định')], ...(platform ? [] : [['deleted', t('Tác giả đã xóa')]])]} value={view} onChange={(next) => { if (next === view) return; setReports([]); setLoading(true); list.change({ q: '', filters: { view: next }, ...({ history: { sortBy: 'decidedAt', sortOrder: 'desc' }, deleted: { sortBy: 'deletedAt', sortOrder: 'desc' } }[next] ?? { sortBy: 'priority', sortOrder: 'asc' }) }); }} />
+      <Tabs label={t('Chọn danh sách kiểm duyệt')} items={[['', t('Chờ xử lý')], ['hidden', t('Đã ẩn hoặc gỡ')], ['history', t('Lịch sử quyết định')], ...(platform ? [] : [['deleted', t('Tác giả đã xóa')], ['members', t('Về thành viên')]])]} value={view} onChange={(next) => { if (next === view) return; setReports([]); setLoading(true); list.change({ q: '', filters: { view: next }, ...({ history: { sortBy: 'decidedAt', sortOrder: 'desc' }, deleted: { sortBy: 'deletedAt', sortOrder: 'desc' } }[next] ?? { sortBy: 'priority', sortOrder: 'asc' }) }); }} />
+      {membersView ? <MemberReports groupId={groupId} /> : <>
       <ListControls list={list} label={t('Tìm trong báo cáo vi phạm')} filters={[['targetType', t('Loại nội dung'), TARGETS], ...(view === 'deleted' ? [] : [['reason', t('Lý do'), REPORT_REASON_LABELS]])]} sorts={view === 'deleted' ? [['deletedAt', t('Thời điểm xóa')], ['createdAt', t('Thời điểm tạo')]] : [...(view === 'history' ? [['decidedAt', t('Thời điểm quyết định')]] : [['priority', t('Mức ưu tiên')]]), ['createdAt', t('Thời điểm tạo')], ['reason', t('Lý do')]]} />
       {view === '' && pagination.overdueTotal > 0 && (
         <StatusNotice variant="warning">{t('Có {total} báo cáo quá hạn xử lý.', { total: pagination.overdueTotal })}</StatusNotice>
@@ -285,6 +290,7 @@ export default function ModerationQueuePage() {
           </Button>
         </nav>
       )}
+      </>}
     </div>
   );
 }

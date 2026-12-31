@@ -24,6 +24,15 @@ export const profilePatchSchema = z.strictObject({
   bio: z.string().trim().max(1500).nullable().optional(),
   headlineVisibility: visibility.optional(),
   bioVisibility: visibility.optional(),
+  interests: z.array(z.string().trim().min(1).max(30)).max(10).optional(),
+  languages: z.string().trim().max(160).nullable().optional(),
+  interestsVisibility: visibility.optional(),
+  skillsVisibility: visibility.optional(),
+  activityVisibility: visibility.optional(),
+  photoVisibility: visibility.optional(),
+  // A file uploaded just before saving; null takes the picture away.
+  avatarFileId: z.string().uuid().nullable().optional(),
+  coverFileId: z.string().uuid().nullable().optional(),
 }).refine((value) => Object.keys(value).length > 0, 'At least one allowlisted profile field is required.');
 
 export const careerGoalCreateSchema = z.strictObject({
