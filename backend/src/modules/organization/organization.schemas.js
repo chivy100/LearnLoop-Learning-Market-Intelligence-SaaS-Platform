@@ -18,6 +18,9 @@ export const settingsSchema = z.strictObject({
   contactEmail: emptyToNull(email),
   websiteUrl: emptyToNull(z.string().trim().url().max(500).refine((value) => /^https?:\/\//iu.test(value), 'Only http and https addresses are accepted')),
 });
+const password = z.string().min(1).max(128);
+export const exportSchema = z.strictObject({ stepUpPassword: password });
+export const closeSchema = z.strictObject({ confirmName: z.string().trim().min(1).max(200), reason, stepUpPassword: password });
 export const limitsSchema = z.strictObject({
   seatLimit: z.number().int().min(1).max(1_000_000).nullable(),
   storageLimitMb: z.number().int().min(1).max(10_000_000).nullable(),

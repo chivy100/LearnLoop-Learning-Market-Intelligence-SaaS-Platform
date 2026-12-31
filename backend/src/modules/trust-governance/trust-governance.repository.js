@@ -327,10 +327,15 @@ export function createTrustGovernanceRepository() {
       return result;
     },
 
+    async isOrganizationErased(tx, organizationId) {
+      const [rows] = await tx.execute('SELECT erased_at AS erasedAt FROM organizations WHERE id = ? LIMIT 1', [organizationId]);
+      return rows[0].erasedAt !== null;
+    },
+
     async approveOrganization(tx, { organizationId, verifiedByUserId }) {
       return tx.execute(
         `UPDATE organizations SET status = 'approved', verified_by_user_id = ?, verified_at = UTC_TIMESTAMP(3),
-             suspended_at = NULL, suspend_reason = NULL, updated_at = UTC_TIMESTAMP(3) WHERE id = ?`,
+             suspended_at = NULL, suspend_reason = NULL, closed_at = NULL, closed_by_user_id = NULL, close_reason = NULL, updated_at = UTC_TIMESTAMP(3) WHERE id = ?`,
         [verifiedByUserId, organizationId],
       );
     },

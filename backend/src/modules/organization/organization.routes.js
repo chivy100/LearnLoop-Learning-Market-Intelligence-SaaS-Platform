@@ -40,6 +40,11 @@ export function createOrganizationRouter({ invitationService, settingsService, a
     return send(req, res, await settingsService.setLogo({ ...scope(req), upload }));
   });
   router.delete('/:orgId/logo', ...org, async (req, res) => send(req, res, await settingsService.setLogo({ ...scope(req), upload: null })));
+  router.post('/:orgId/export', ...org, rateLimiters.invitationSendUser, ...json, async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    return send(req, res, await settingsService.export({ ...scope(req), payload: req.body }));
+  });
+  router.post('/:orgId/close', ...org, rateLimiters.invitationSendUser, ...json, async (req, res) => send(req, res, await settingsService.close({ ...scope(req), payload: req.body })));
   return router;
 }
 

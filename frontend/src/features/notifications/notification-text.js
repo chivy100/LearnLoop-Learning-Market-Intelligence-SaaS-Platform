@@ -95,6 +95,7 @@ const DESCRIBE = Object.freeze({
   ORG_SHARE_REVOKED: (item, organization) => ({ text: t('{organization} đã ngừng chia sẻ với bạn: {name}.', { organization, name: SHARED_ITEMS[item.params.shareCode]?.name ?? t('nội dung trước đây') }) }),
   ORG_APPROVED: (item, organization) => ({ text: t('{organization} đã được duyệt và bắt đầu hoạt động.', { organization }), openOrganization: true }),
   ORG_SUSPENDED: (item, organization) => ({ text: t('{organization} đang tạm khóa. Bạn chưa vào được tổ chức này, nhưng dữ liệu vẫn được giữ. Không gian cá nhân dùng bình thường.', { organization }) }),
+  ORG_CLOSED: (item, organization) => ({ text: t('{organization} đã đóng nên bạn không vào được nữa. Không gian cá nhân dùng bình thường.', { organization }) }),
   ORG_REOPENED: (item, organization) => ({ text: t('{organization} đã được mở lại. Bạn dùng tiếp được như trước.', { organization }), openOrganization: true }),
   ACCOUNT_SUSPENDED: () => ({ text: t('Tài khoản của bạn đã bị tạm khóa.') }),
   ACCOUNT_REOPENED: () => ({ text: t('Tài khoản của bạn đã được mở lại.') }),

@@ -104,6 +104,7 @@ test('account closure redacts notes, progress_note, difficult_topic, and needs_h
   await repo.redactPersonalData({
     async execute(sql) {
       executed.push(sql);
+      if (sql.startsWith('SELECT')) return [[]];
       return [{ affectedRows: 1 }];
     },
   }, '42');

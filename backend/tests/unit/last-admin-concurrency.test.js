@@ -145,7 +145,7 @@ function createLockedDbHarness({ initialOrgs, initialUsers, initialGrants, initi
           return [db.users.filter((u) => ids.includes(String(u.id))).sort((a, b) => Number(a.id) - Number(b.id)).map((u) => ({ ...u }))];
         }
 
-        if (q.startsWith('SELECT DISTINCT om.organization_id FROM org_memberships om JOIN membership_roles mr')) {
+        if (q.startsWith("SELECT DISTINCT om.organization_id FROM org_memberships om JOIN organizations o ON o.id = om.organization_id AND o.status <> 'closed' JOIN membership_roles mr")) {
           const userId = String(params[0]);
           const matched = db.org_memberships
             .filter((om) => String(om.user_id) === userId && om.status === 'active')
@@ -248,6 +248,7 @@ function createLockedDbHarness({ initialOrgs, initialUsers, initialGrants, initi
           staging.history.push({ user_id: params[0], new_status: 'disabled_pseudonymized' });
           return [{ affectedRows: 1 }, []];
         }
+        if (q.startsWith('SELECT id FROM assessment_attempts')) return [[], []];
         return [{ affectedRows: 1, insertId: 1 }, []];
       },
     };

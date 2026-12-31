@@ -13,6 +13,7 @@ import { SkeletonCardList } from '../components/ui/skeleton.jsx';
 import { StoredImage } from '../components/ui/stored-file.jsx';
 import Toast from '../components/ui/toast.jsx';
 import { useUnsavedWarning } from '../components/use-unsaved-warning.js';
+import ExportAndClose from '../features/organization/ExportAndClose.jsx';
 import UsageMeters from '../features/organization/UsageMeters.jsx';
 import { t } from '../i18n/locale.js';
 
@@ -122,6 +123,7 @@ export default function OrganizationSettingsPage() {
             <p className="muted-copy text-sm mb-4">{t('Hạn mức do Quản trị nền tảng đặt. Hết hạn mức thì không thêm được mới; dữ liệu đang có vẫn dùng bình thường.')}</p>
             <UsageMeters usage={usage} />
           </Card>
+          <ExportAndClose orgId={orgId} name={profile.name} onNotice={setNotice} />
         </>
       )}
     </div>

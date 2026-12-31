@@ -29,6 +29,7 @@ function makeHarness({ status = 'active', platformAdmin = false, orgAdmin = fals
     if (q.startsWith('SELECT password_hash FROM credentials')) return [[{ password_hash: 'mock-hash' }]];
     if (q.startsWith('UPDATE users SET email_normalized')) { state.user.status = 'disabled_pseudonymized'; return [{ affectedRows: 1 }, []]; }
     if (q.startsWith('UPDATE users SET status =')) { state.user.status = params[0]; return [{ affectedRows: 1 }, []]; }
+    if (q.startsWith('SELECT id FROM assessment_attempts')) return [[{ id: 7 }], []];
     return [{ affectedRows: 1, insertId: 99 }, []];
   } };
   const dbGateway = { async withTransaction(callback) { const previous = structuredClone(state); try { const result = await callback(tx); state.commits += 1; return result; } catch (error) { state.user = previous.user; state.statements = previous.statements; state.rollbacks += 1; throw error; } } };
@@ -145,6 +146,7 @@ function makeAdminTargetHarness({ targetStatus = 'active', targetOrgAdmin = fals
       state.users[1].token_version = '9';
       return [{ affectedRows: 1 }, []];
     }
+    if (q.startsWith('SELECT id FROM assessment_attempts')) return [[{ id: 7 }], []];
     return [{ affectedRows: 1, insertId: 99 }, []];
   } };
   tx.execute = withClosureRequest(tx.execute, { targetUserId: 2, ...closureRequest });
@@ -342,6 +344,7 @@ test('allows closing one of two active verified Org Admins or Platform Admins', 
       ]];
     }
     if (q.startsWith('UPDATE users SET email_normalized')) { state.users[1].status = 'disabled_pseudonymized'; return [{ affectedRows: 1 }, []]; }
+    if (q.startsWith('SELECT id FROM assessment_attempts')) return [[{ id: 7 }], []];
     return [{ affectedRows: 1, insertId: 99 }, []];
   } };
   tx.execute = withClosureRequest(tx.execute, { targetUserId: 2 });
@@ -425,6 +428,7 @@ function makeTwoPlatformAdminHarness({ admin1Status = 'active', admin2Status = '
         if (user) { user.status = params[0]; user.token_version = String(BigInt(user.token_version) + 1n); }
         return [{ affectedRows: 1 }, []];
       }
+      if (q.startsWith('SELECT id FROM assessment_attempts')) return [[{ id: 7 }], []];
       return [{ affectedRows: 1, insertId: 99 }, []];
     },
   };

@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import test from 'node:test';
+import { applyRetention } from '../../src/modules/organization/data-retention.js';
+import { createAuditWriter } from '../../src/modules/trust-governance/audit-writer.js';
 import { integrationOptions, startJourney } from '../helpers/http-journey.js';
 
 const options = [{ id: 'a', text: 'WHERE' }, { id: 'b', text: 'HAVING' }];
@@ -215,6 +217,17 @@ test('one organization never reaches the library, work or files of another', int
   const copy = await s.post(other, `${foreign}/library/${template.id}/copy`);
   assert.deepEqual([copy.status, copy.content.items.length], ['draft', 3]);
   assert.equal((await s.get(other, `${foreign}/templates?q=${s.run}`)).length, 1);
+
+  // Work older than its retention period loses its words when an operator says so; newer work does not.
+  const left24 = async () => (await s.db.withConnection((tx) => tx.execute('SELECT t.redacted_at AS redactedAt, t.points, t.feedback_text AS feedback FROM assessment_attempts t WHERE t.public_id = ?', [attempt.id])))[0][0];
+  const retain = () => applyRetention({ dbGateway: s.db, auditWriter: createAuditWriter(), operatorRef: 'QA_TEST_ operator' });
+  await retain();
+  const points = (await left24()).points;
+  assert.equal((await left24()).redactedAt, null);
+  await s.db.withTransaction((tx) => tx.execute('UPDATE assessment_attempts SET started_at = DATE_SUB(started_at, INTERVAL 25 MONTH), submitted_at = DATE_SUB(submitted_at, INTERVAL 25 MONTH), returned_at = DATE_SUB(returned_at, INTERVAL 25 MONTH) WHERE public_id = ?', [attempt.id]));
+  await retain();
+  const erased = await left24();
+  assert.deepEqual([erased.redactedAt === null, erased.points, erased.feedback], [false, points, null]);
 
   // Closing the account takes the words and files; the score stays without a name.
   await s.post(s.lan, '/users/me/delete-request', { confirmation: true, currentPassword: s.PASSWORD });

@@ -29,10 +29,11 @@ const initialQuery = Object.freeze({ search: '', status: '', sort: 'name', direc
 const STATUS_ACTIONS = Object.freeze({
   draft: { to: 'approved', variant: 'primary', label: t('Duyệt tổ chức'), effect: t('Thành viên vào được tổ chức ngay sau khi duyệt.'), done: (name) => t('Tổ chức "{name}" đã được duyệt.', { name }) },
   approved: { to: 'suspended', variant: 'danger', label: t('Tạm khóa tổ chức'), effect: t('Thành viên được báo và chưa vào được tổ chức cho tới khi mở lại. Dữ liệu và Không gian cá nhân của họ không bị ảnh hưởng.'), done: (name) => t('Tổ chức "{name}" đã bị tạm khóa.', { name }) },
+  closed: { to: 'approved', variant: 'primary', label: t('Mở lại tổ chức'), effect: t('Tổ chức đã tự đóng. Mở lại khi Quản trị tổ chức yêu cầu; thành viên được báo và dùng tiếp như trước.'), done: (name) => t('Tổ chức "{name}" đã được mở lại.', { name }) },
   suspended: { to: 'approved', variant: 'primary', label: t('Mở lại tổ chức'), effect: t('Thành viên được báo và dùng tiếp như trước.'), done: (name) => t('Tổ chức "{name}" đã được mở lại.', { name }) },
 });
 
-const ORG_STATUS_VI = Object.freeze({ draft: t('Bản nháp'), approved: t('Đã duyệt'), suspended: t('Đang tạm khóa') });
+const ORG_STATUS_VI = Object.freeze({ draft: t('Bản nháp'), approved: t('Đã duyệt'), suspended: t('Đang tạm khóa'), closed: t('Đã đóng') });
 
 export default function PlatformOrganizationsPage() {
   const [draft, setDraft] = useState({ search: '', status: '', sort: 'name', direction: 'asc' });
@@ -194,7 +195,7 @@ export default function PlatformOrganizationsPage() {
 
       <form className="my-5 grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-5" onSubmit={submit}>
         <label className="field"><span>{t('Tìm theo tên hoặc mã tổ chức')}</span><Input name="platform_organizations_f3" value={draft.search} onChange={(event) => setDraft({ ...draft, search: event.target.value })} /></label>
-        <label className="field"><span>{t('Trạng thái')}</span><select name="platform_organizations_f4" className="min-h-11 rounded-xl border border-hairline bg-surface px-3" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}><option value="">{t('Tất cả trạng thái')}</option><option value="draft">{t('Bản nháp')}</option><option value="approved">{t('Đã duyệt')}</option><option value="suspended">{t('Đang tạm khóa')}</option></select></label>
+        <label className="field"><span>{t('Trạng thái')}</span><select name="platform_organizations_f4" className="min-h-11 rounded-xl border border-hairline bg-surface px-3" value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}><option value="">{t('Tất cả trạng thái')}</option><option value="draft">{t('Bản nháp')}</option><option value="approved">{t('Đã duyệt')}</option><option value="suspended">{t('Đang tạm khóa')}</option><option value="closed">{t('Đã đóng')}</option></select></label>
         <label className="field"><span>{t('Sắp xếp theo')}</span><select name="platform_organizations_f5" className="min-h-11 rounded-xl border border-hairline bg-surface px-3" value={draft.sort} onChange={(event) => setDraft({ ...draft, sort: event.target.value })}><option value="name">{t('Tên')}</option><option value="status">{t('Trạng thái')}</option><option value="createdAt">{t('Ngày tạo')}</option></select></label>
         <OrderToggle value={draft.direction} onChange={(direction) => { setDraft({ ...draft, direction }); setQuery((current) => ({ ...current, direction, offset: 0 })); }} />
         <div className="flex items-end"><Button type="submit" wide>{t('Áp dụng bộ lọc')}</Button></div>

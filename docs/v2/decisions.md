@@ -48,7 +48,7 @@ Mỗi phần hồ sơ (ảnh, tiêu đề, giới thiệu, sở thích, kỹ nă
 
 Lời mời dùng một lần, chỉ lưu dạng băm, hạn 7 ngày; người nhận phải đăng nhập đúng email được mời và tự đồng ý, vai trò và số chỗ được kiểm lại lúc nhận. Liên kết được hiện một lần cho Quản trị tổ chức để gửi tay khi email chưa gửi được. Mã nằm sau dấu `#` nên không lên máy chủ trong địa chỉ.
 
-Hạn mức gồm số chỗ thành viên và dung lượng tệp của tổ chức, do Quản trị nền tảng đặt tay cho từng tổ chức; chưa có bảng gói dịch vụ, giá hay thanh toán. Lời mời đang chờ giữ một chỗ. Việc Quản trị nền tảng gán Quản trị tổ chức không tính hạn mức. Chưa có hạn mức AI vì chưa tính năng AI nào chạy theo tổ chức. Lưu trữ, xóa và xuất dữ liệu cả tổ chức để sau, chờ chính sách giữ dữ liệu được áp dụng.
+Hạn mức gồm số chỗ thành viên và dung lượng tệp của tổ chức, do Quản trị nền tảng đặt tay cho từng tổ chức; chưa có bảng gói dịch vụ, giá hay thanh toán. Lời mời đang chờ giữ một chỗ. Việc Quản trị nền tảng gán Quản trị tổ chức không tính hạn mức. Chưa có hạn mức AI vì chưa tính năng AI nào chạy theo tổ chức. Quản trị tổ chức tự xuất dữ liệu và đóng tổ chức, cần nhập lại mật khẩu; tệp xuất chỉ gồm thứ tổ chức sở hữu, không gồm bài làm, nhật ký hay phản hồi của từng người. Tổ chức đã đóng mở lại được bởi Quản trị nền tảng cho tới khi dữ liệu bị xóa. Việc xóa theo thời hạn Q11 chỉ chạy khi người vận hành ra lệnh, vì thời hạn chưa được xác nhận về pháp lý.
 
 ### Chạy ở môi trường chính thức
 

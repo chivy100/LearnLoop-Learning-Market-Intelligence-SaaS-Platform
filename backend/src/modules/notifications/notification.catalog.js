@@ -15,6 +15,7 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   ORG_APPROVED: event(),
   ORG_SUSPENDED: event(),
   ORG_REOPENED: event(),
+  ORG_CLOSED: event(),
   // The person's own account, and what waits for a second Platform Admin.
   ACCOUNT_SUSPENDED: event(),
   ACCOUNT_REOPENED: event(),

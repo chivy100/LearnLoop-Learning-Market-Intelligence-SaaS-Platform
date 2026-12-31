@@ -2,6 +2,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import sharp from 'sharp';
+import { applyRetention, planRetention } from '../../src/modules/organization/data-retention.js';
+import { createAuditWriter } from '../../src/modules/trust-governance/audit-writer.js';
 import { integrationOptions, startJourney } from '../helpers/http-journey.js';
 
 test('[GATED MYSQL INTEGRATION] invitations, limits and settings stay inside their organization', integrationOptions, async (t) => {
@@ -122,5 +124,50 @@ test('[GATED MYSQL INTEGRATION] invitations, limits and settings stay inside the
     assert.deepEqual(after.categories.filter((item) => item.muted).map((item) => item.code), ['community_activity']);
     await put(guest, '/me/notifications/preferences', { muted: ['ORG_MEMBER_REMOVED'] }, { status: 422 });
     assert.deepEqual((await get(stranger, '/me/notifications/preferences')).categories.filter((item) => item.muted), []);
+  });
+
+  await t.test('an administrator exports and closes the organization, and a Platform Admin reopens it', async () => {
+    const open = (who, extra = {}, options) => post(who, `${path}/close`, { confirmName: `QA_TEST_ Alpha ${journey.run}`, reason: 'Term is over', stepUpPassword: PASSWORD, ...extra }, options);
+    const status = (next, options) => patch(admin, `/admin/orgs/${orgId}/status`, { status: next, reason: 'Asked to', stepUpPassword: PASSWORD }, options);
+    await post(guest, `${path}/export`, { stepUpPassword: PASSWORD }, { status: 403 });
+    await post(otherAdmin, `${path}/export`, { stepUpPassword: PASSWORD }, { status: [403, 404] });
+    await post(orgAdmin, `${path}/export`, { stepUpPassword: 'wrong password 1' }, { status: 401 });
+    const exported = await post(orgAdmin, `${path}/export`, { stepUpPassword: PASSWORD });
+    assert.equal(exported.members.some((member) => member.email === guest.email && member.roles === 'learner'), true);
+    assert.equal(JSON.stringify(exported).includes(otherAdmin.email), false);
+    assert.equal(exported.notIncluded.includes('feedback'), true);
+
+    await open(guest, {}, { status: 403 });
+    assert.equal((await open(orgAdmin, { confirmName: 'Alpha' }, { status: 422 })).code, 'ORG_NAME_MISMATCH');
+    await open(orgAdmin, { stepUpPassword: 'wrong password 1' }, { status: 401 });
+    assert.equal((await get(guest, `${path}/profile`)).organizationId, orgId);
+    const pending = await invite('qa-test-late@example.invalid');
+    await open(orgAdmin);
+    for (const who of [guest, orgAdmin]) await get(who, `${path}/profile`, { status: 403 });
+    assert.equal(items(await get(guest, '/me/notifications')).some((notice) => notice.event === 'ORG_CLOSED'), true);
+    const [[row]] = await db.withConnection((c) => c.execute('SELECT status FROM org_invitations WHERE public_id = ?', [pending.invitationId]));
+    assert.equal(row.status, 'revoked');
+    assert.equal(items(await get(admin, '/admin/orgs?status=closed&limit=100')).some((item) => item.organizationPublicId === orgId), true);
+    await status('suspended', { status: 409 });
+    await status('approved');
+    assert.equal((await get(guest, `${path}/profile`)).organizationId, orgId);
+    await open(orgAdmin);
+  });
+
+  await t.test('a closed organization is erased after its period and never before', async () => {
+    const audit = createAuditWriter();
+    const run = () => applyRetention({ dbGateway: db, auditWriter: audit, operatorRef: 'QA_TEST_ operator' });
+    await run();
+    const one = async (sql) => (await db.withConnection((c) => c.execute(sql, [orgId])))[0][0];
+    assert.equal((await one('SELECT erased_at AS erasedAt FROM organizations WHERE public_id = ?')).erasedAt, null);
+    await db.withTransaction((tx) => tx.execute('UPDATE organizations SET closed_at = DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 91 DAY) WHERE public_id = ?', [orgId]));
+    assert.equal((await db.withConnection(planRetention)).organizations.some((item) => item.publicId === orgId), true);
+    await run();
+    const gone = await one('SELECT erased_at AS erasedAt, description, contact_email AS email FROM organizations WHERE public_id = ?');
+    assert.deepEqual([gone.erasedAt !== null, gone.description, gone.email], [true, null, null]);
+    assert.equal((await one("SELECT COUNT(*) AS n FROM org_memberships om JOIN organizations o ON o.id = om.organization_id WHERE o.public_id = ? AND om.status = 'active'")).n, 0);
+    assert.equal((await one("SELECT COUNT(*) AS n FROM org_invitations i JOIN organizations o ON o.id = i.organization_id WHERE o.public_id = ? AND i.email_normalized LIKE '%@%'")).n, 0);
+    assert.equal((await patch(admin, `/admin/orgs/${orgId}/status`, { status: 'approved', reason: 'Too late', stepUpPassword: PASSWORD }, { status: 409 })).code, 'ORGANIZATION_ERASED');
+    assert.equal((await get(otherAdmin, `/orgs/${otherId}/profile`)).organizationId, otherId);
   });
 });

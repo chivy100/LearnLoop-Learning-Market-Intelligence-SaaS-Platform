@@ -21,7 +21,8 @@ Trạng thái của từng nhóm chức năng mới và những gì còn phải 
 | Cộng đồng | Định dạng, ảnh, tệp, thẻ, bản nháp, lưu bài, báo cáo bài và thành viên | Có | Mở xem | |
 | Khiếu nại kiểm duyệt | Tác giả khiếu nại một lần trong 14 ngày; người khác cùng cấp xem lại; báo kết quả | Có | Bấm thử | |
 | Lời mời vào tổ chức | Mời qua email hoặc liên kết, hết hạn, thu hồi, nhận hoặc từ chối | Có | Mở xem | |
-| Cài đặt và hạn mức tổ chức | Tên, logo, số chỗ, dung lượng | Có | Mở xem | Gói dịch vụ, thanh toán, xóa và xuất dữ liệu cả tổ chức |
+| Cài đặt và hạn mức tổ chức | Tên, logo, số chỗ, dung lượng | Có | Mở xem | Gói dịch vụ, thanh toán |
+| Xuất và đóng tổ chức | Tải dữ liệu tổ chức, đóng, Quản trị nền tảng mở lại; lệnh xóa theo thời hạn cho người vận hành | Có | Bấm thử; lệnh xóa chạy trong kiểm thử tự động | |
 | Tùy chọn thông báo | Tắt loại thông báo không bắt buộc | Có | Mở xem | |
 | Vận hành | Cài đặt, quản trị đầu tiên, sao lưu mã hóa, khôi phục, thử tải | Có | Không có giao diện; đã chạy lệnh trên máy cá nhân | Máy chủ thật |
 

@@ -212,9 +212,23 @@ Thời hạn tạm (quyết định Q11), **chưa được người có chuyên 
 | Tệp tải lên không gắn với nội dung nào | 30 ngày | Tự dọn |
 | Thông báo trong ứng dụng | 180 ngày | Tự dọn |
 | Bản sao lưu | Theo `--keep-days` | Tự dọn khi có tham số |
-| Tổ chức đã đóng | 90 ngày | **Chưa tự động**; cũng chưa có chức năng đóng và xóa hẳn tổ chức |
-| Bài làm và kết quả | 24 tháng sau khi khóa kết thúc | **Chưa tự động** |
+| Tổ chức đã đóng | 90 ngày | Người vận hành chạy lệnh dưới đây |
+| Bài làm và nhận xét | 24 tháng sau khi trả bài và khóa kết thúc | Người vận hành chạy lệnh dưới đây; điểm số được giữ |
 | Nhật ký bảo mật | 12 tháng | **Chưa tự động**; ứng dụng không có quyền xóa nhật ký |
+
+Lệnh sau chỉ liệt kê những gì đã quá hạn, không thay đổi gì:
+
+```bash
+npm run data:retention --prefix backend
+```
+
+Xóa thật cần thêm `--apply`, tên database và tên người chạy. **Không hoàn tác được**, nên hãy sao lưu trước và chỉ chạy khi thời hạn đã được xác nhận về pháp lý:
+
+```bash
+npm run data:retention --prefix backend -- --apply --confirm-database learnloop_prod --operator "Tên của bạn"
+```
+
+Với tổ chức đã đóng, lệnh xóa bài làm, tệp, tài liệu học, bài và bình luận trong nhóm nội bộ, ghi chú check-in, nội dung phản hồi, email trong lời mời, thông tin liên hệ và kết thúc mọi tư cách thành viên. Còn lại: tên tổ chức, cơ cấu lớp, đề đã xuất bản, đề xuất cải tiến, điểm số, câu trả lời của người xử lý phản hồi và nhật ký bảo mật. Sau bước này tổ chức không mở lại được. Bản sao lưu cũ vẫn chứa dữ liệu cho tới khi bị dọn.
 
 ## Thử tải
 

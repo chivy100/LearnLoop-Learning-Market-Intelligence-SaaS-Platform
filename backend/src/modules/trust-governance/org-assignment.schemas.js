@@ -97,7 +97,7 @@ export const closureDecisionBodySchema = z.object({ decision: z.enum(['approve',
 
 export const orgListQuerySchema = z.object({
   search: z.string().max(200).optional().default(''),
-  status: z.enum(['draft', 'approved', 'suspended']).optional().nullable(),
+  status: z.enum(['draft', 'approved', 'suspended', 'closed']).optional().nullable(),
   sort: z.enum(['name', 'status', 'createdAt']).optional().default('name'),
   direction: z.enum(['asc', 'desc']).optional().default('asc'),
   limit: z.coerce.number().int().min(1).max(100).optional().default(20),

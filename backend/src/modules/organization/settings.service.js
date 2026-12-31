@@ -6,7 +6,9 @@ import { loadUnLockedActorContext } from '../trust-governance/org-assignment.ser
 import { isAffiliated, recusalRequired } from '../trust-governance/role-policy.js';
 import { createTrustGovernanceRepository } from '../trust-governance/trust-governance.repository.js';
 import { createOrganizationRepository } from './organization.repository.js';
-import { limitsSchema, notFound, parseOrganization, settingsSchema } from './organization.schemas.js';
+import { readOrganizationExport } from './organization-export.js';
+import { createNotificationWriter } from '../notifications/notification.writer.js';
+import { closeSchema, exportSchema, limitsSchema, notFound, parseOrganization, settingsSchema } from './organization.schemas.js';
 
 const MB = 1024 * 1024;
 const fail = (statusCode, code, message) => new AppError({ statusCode, code, message });
@@ -33,6 +35,7 @@ export function createOrganizationSettingsService({
   repository = createOrganizationRepository(),
   memberships = createTrustGovernanceRepository(),
   verifyStepUp = verifyTransactionalPasswordStepUp,
+  notifier = createNotificationWriter(),
 } = {}) {
   if (!coordinator?.runAuthorizedTransaction || !dbGateway?.withConnection || !fileService) throw new Error('createOrganizationSettingsService requires the coordinator, DbGateway and files');
 
@@ -56,6 +59,10 @@ export function createOrganizationSettingsService({
     const roles = await memberships.findActivePlatformRoles(tx, row.id, { lock });
     return { id: row.id, publicId: row.public_id, status: row.status, tokenVersion: normalizeTokenVersionDecimal(row.token_version), platformRoles: roles.map((role) => role.role_code) };
   }
+
+  const requirePassword = async (tx, userId, password) => {
+    if (await verifyStepUp({ tx, userId, password }) !== true) throw fail(401, 'STEP_UP_REQUIRED', 'Password confirmation is required');
+  };
 
   const platform = ({ authContext, organizationPublicId, isMutation, action, auditEvent = null }) => {
     if (!authContext?.userId) throw fail(401, 'UNAUTHORIZED', 'Authentication required');
@@ -126,6 +133,46 @@ export function createOrganizationSettingsService({
       return this.profile({ authContext, organizationPublicId });
     },
 
+    /** Everything the organization owns, in one file. Each download is recorded. */
+    async export({ authContext, organizationPublicId, payload, requestId }) {
+      const dto = parseOrganization(exportSchema, payload);
+      let data;
+      await inOrganization({
+        authContext,
+        organizationPublicId,
+        isMutation: true,
+        auditEvent: { requestId: requestId ?? null, actionCode: 'ORG_DATA_EXPORTED', targetType: 'organization', targetRef: organizationPublicId, outcome: 'success' },
+        action: async (tx, organizationId) => {
+          await requirePassword(tx, authContext.userId, dto.stepUpPassword);
+          const { logoFileId: _logo, ...organization } = profileDto(await repository.findOrganization(tx, organizationId));
+          data = { exportedAt: new Date().toISOString(), organization, ...await readOrganizationExport(tx, organizationId) };
+          return { statusCode: 200 };
+        },
+      });
+      return data;
+    },
+
+    /** Nobody can open the organization afterwards. A Platform Admin can reopen it until its data is erased. */
+    async close({ authContext, organizationPublicId, payload, requestId }) {
+      const dto = parseOrganization(closeSchema, payload);
+      await inOrganization({
+        authContext,
+        organizationPublicId,
+        isMutation: true,
+        auditEvent: { requestId: requestId ?? null, actionCode: 'ORG_CLOSED', targetType: 'organization', targetRef: organizationPublicId, outcome: 'success', reasonText: dto.reason },
+        action: async (tx, organizationId) => {
+          const organization = await repository.findOrganization(tx, organizationId, { lock: true });
+          if (organization.status !== 'approved') throw fail(409, 'STATE_CONFLICT', 'The organization is not open');
+          if (organization.name !== dto.confirmName) throw new AppError({ statusCode: 422, code: 'ORG_NAME_MISMATCH', message: 'Type the exact name of the organization' });
+          await requirePassword(tx, authContext.userId, dto.stepUpPassword);
+          const members = await repository.close(tx, { organizationId, userId: authContext.userId, reason: dto.reason });
+          await notifier.notify(tx, { event: 'ORG_CLOSED', to: members, actorUserId: authContext.userId, organizationId });
+          return { statusCode: 200 };
+        },
+      });
+      return { organizationId: organizationPublicId, status: 'closed' };
+    },
+
     /** The logo opens for members of its organization. */
     async mayOpenLogo(tx, { viewerUserId, file }) {
       return repository.isActiveMember(tx, { organizationId: file.organizationId, userId: viewerUserId });
@@ -146,7 +193,7 @@ export function createOrganizationSettingsService({
         isMutation: true,
         auditEvent: { requestId: requestId ?? null, actionCode: 'PLATFORM_ORG_LIMITS_SET', targetType: 'organization', targetRef: organizationPublicId, outcome: 'success', reasonText: dto.reason },
         action: async (tx, organizationId, actor) => {
-          if (await verifyStepUp({ tx, userId: actor.id, password: dto.stepUpPassword }) !== true) throw fail(401, 'STEP_UP_REQUIRED', 'Password confirmation is required');
+          await requirePassword(tx, actor.id, dto.stepUpPassword);
           if (await isAffiliated(tx, { organizationId, userId: actor.id }, memberships)) {
             return rejectAfterAuthorizedAudit(recusalRequired('You belong to this organization, so another Platform Admin has to decide'), {
               outcome: 'denied', organizationId, targetType: 'organization', reasonText: 'Recused: the actor is a member of the organization.',

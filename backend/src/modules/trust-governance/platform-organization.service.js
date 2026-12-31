@@ -15,6 +15,7 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 const TRANSITIONS = Object.freeze({
   'draft:approved': Object.freeze({ actionCode: 'PLATFORM_ORG_APPROVED', event: 'ORG_APPROVED' }),
   'approved:suspended': Object.freeze({ actionCode: 'PLATFORM_ORG_SUSPENDED', event: 'ORG_SUSPENDED' }),
+  'closed:approved': Object.freeze({ actionCode: 'PLATFORM_ORG_REOPENED', event: 'ORG_REOPENED' }),
   'suspended:approved': Object.freeze({ actionCode: 'PLATFORM_ORG_REOPENED', event: 'ORG_REOPENED' }),
 });
 
@@ -145,6 +146,9 @@ export function createPlatformOrganizationService({
         }
 
         if (status === 'approved') {
+          if (organization.status === 'closed' && await repository.isOrganizationErased(tx, organization.id)) {
+            throw new AppError({ statusCode: 409, code: 'ORGANIZATION_ERASED', message: 'The data of this organization was erased, so it cannot be reopened' });
+          }
           // Approval is serialized by the organization FOR UPDATE lock. Identity/membership/role
           // writes for Org Admin assignment must take this same lock before changing Q1 inputs.
           const membershipCandidates = await repository.listActiveOrgMembershipUsers(tx, organization.id);

@@ -164,6 +164,8 @@ Tài liệu tóm tắt toàn bộ REST API đang chạy của backend LearnLoop.
 | `GET` | `/api/v1/orgs/:orgId/usage` | `org_admin` | Số chỗ và dung lượng đang dùng so với hạn mức |
 | `PUT` | `/api/v1/orgs/:orgId/settings` | `org_admin` | Sửa `description`, `contactEmail`, `websiteUrl` (chỉ `http`, `https`); chuỗi rỗng là xóa |
 | `POST`, `DELETE` | `/api/v1/orgs/:orgId/logo` | `org_admin` | Đổi (ảnh tối đa 5 MB, `multipart/form-data`) hoặc gỡ logo |
+| `POST` | `/api/v1/orgs/:orgId/export` | `org_admin` | `stepUpPassword`. Trả dữ liệu tổ chức sở hữu; `notIncluded` liệt kê phần thuộc về từng người nên không có. Mỗi lần xuất được ghi nhật ký |
+| `POST` | `/api/v1/orgs/:orgId/close` | `org_admin` | `confirmName` (đúng tên tổ chức), `reason`, `stepUpPassword`. Tổ chức thành `closed`, lời mời đang chờ bị hủy, thành viên được báo. Quản trị nền tảng mở lại bằng `PATCH /api/v1/admin/orgs/:orgId/status` với `approved`; dữ liệu đã xóa hẳn thì trả `409 ORGANIZATION_ERASED` |
 | `GET`, `PUT` | `/api/v1/admin/orgs/:orgId/limits` | `platform_admin` | Xem hoặc đặt `seatLimit`, `storageLimitMb` (`null` là không giới hạn), cần `reason` và `stepUpPassword`; không đặt được cho tổ chức mình là thành viên |
 
 Hết hạn mức chỉ chặn việc thêm mới (`409 SEAT_LIMIT_REACHED`, `409 ORG_STORAGE_LIMIT_REACHED`); dữ liệu đang có vẫn dùng bình thường.
@@ -924,6 +926,7 @@ Trả về `201`:
 | PATCH | `/api/v1/orgs/:orgId/assessments/rubrics/:rubricId/status` |
 | GET | `/api/v1/orgs/:orgId/assessments/templates` |
 | GET | `/api/v1/orgs/:orgId/audit-logs` |
+| POST | `/api/v1/orgs/:orgId/close` |
 | GET | `/api/v1/orgs/:orgId/education/cohorts` |
 | POST | `/api/v1/orgs/:orgId/education/cohorts` |
 | PATCH | `/api/v1/orgs/:orgId/education/cohorts/:cohortId` |
@@ -952,6 +955,7 @@ Trả về `201`:
 | POST | `/api/v1/orgs/:orgId/education/units/:unitId/restore` |
 | GET | `/api/v1/orgs/:orgId/evidence-reviews` |
 | POST | `/api/v1/orgs/:orgId/evidence-reviews/:evidenceId/decision` |
+| POST | `/api/v1/orgs/:orgId/export` |
 | POST | `/api/v1/orgs/:orgId/feedback` |
 | GET | `/api/v1/orgs/:orgId/improvement-proposals` |
 | POST | `/api/v1/orgs/:orgId/improvement-proposals` |

@@ -16,6 +16,7 @@
     "seed": "node --env-file-if-exists=../.env ../db/seeds/demo/seed-demo.js",
     "data:sync": "node --env-file-if-exists=../.env src/cli/sync-market-data.js",
     "mfa:reset": "node --env-file-if-exists=../.env src/cli/reset-mfa.js",
+    "data:retention": "node --env-file-if-exists=../.env src/cli/data-retention.js",
     "mail:check": "node --env-file-if-exists=../.env src/cli/mail-check.js",
     "skills:import": "node --env-file-if-exists=../.env src/cli/import-reference-skills.js",
     "data:status": "node --env-file-if-exists=../.env src/cli/sync-market-data.js --status",

@@ -20,6 +20,8 @@ export const organizationApi = Object.freeze({
   saveSettings: (orgId, payload) => apiClient.put(`${org(orgId)}/settings`, payload).then(dataOf),
   uploadLogo: (orgId, file, options) => uploadFile(`${org(orgId)}/logo`, file, options),
   removeLogo: (orgId) => apiClient.delete(`${org(orgId)}/logo`).then(dataOf),
+  exportData: (orgId, payload) => apiClient.post(`${org(orgId)}/export`, payload).then(dataOf),
+  close: (orgId, payload) => apiClient.post(`${org(orgId)}/close`, payload).then(dataOf),
   limits: (orgId, { signal } = {}) => apiClient.get(`/admin/orgs/${encodeURIComponent(orgId)}/limits`, { signal }).then(dataOf),
   saveLimits: (orgId, payload) => apiClient.put(`/admin/orgs/${encodeURIComponent(orgId)}/limits`, payload).then(dataOf),
 });

@@ -499,6 +499,17 @@
       "reason": "An author may appeal a hide or remove decision once"
     },
     {
+      "id": "038_organization_closure",
+      "kind": "migration",
+      "file": "038_organization_closure.sql",
+      "status": "ACTIVE",
+      "sha256": "bc69dcf9e8f9cc56566c8c10a4909963eefc7079b6ae44c842adf5fac7ff3c5e",
+      "dependsOn": [
+        "037_moderation_appeals"
+      ],
+      "reason": "An organization can be closed, reopened and later erased"
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

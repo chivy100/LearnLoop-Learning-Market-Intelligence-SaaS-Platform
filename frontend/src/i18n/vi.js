@@ -164,6 +164,8 @@ export const ERROR_MESSAGES_VI = Object.freeze({
   APPROVAL_REQUIRED: t('Cấp quyền nền tảng cần hai phê duyệt. Hãy gửi đề nghị ở mục "Quyền nền tảng".'),
   QUORUM_UNAVAILABLE: t('Không đủ người duyệt độc lập để quyết định việc này.'),
   OPERATOR_APPROVAL_REQUIRED: t('Đề nghị này phải do người vận hành máy chủ duyệt.'),
+  ORG_NAME_MISMATCH: t('Tên tổ chức chưa khớp. Hãy gõ đúng như tên hiển thị.'),
+  ORGANIZATION_ERASED: t('Dữ liệu của tổ chức này đã bị xóa hẳn nên không mở lại được.'),
   APPEAL_ALREADY_SENT: t('Bạn đã khiếu nại quyết định này rồi.'),
   APPEAL_TOO_LATE: t('Đã quá 14 ngày kể từ khi có quyết định nên không khiếu nại được nữa.'),
   APPEAL_NEEDS_ANOTHER_MODERATOR: t('Người khác cần xem lại khiếu nại này vì bạn đã ra quyết định hoặc là tác giả.'),

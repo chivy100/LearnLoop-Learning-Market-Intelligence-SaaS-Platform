@@ -1,3 +1,4 @@
+import { redactAttempts } from '../assessment/attempt-redaction.js';
 import { eligibleOwnerSql } from '../community/group-owner-rule.js';
 /**
  * Account lifecycle & transactional password step-up repository.
@@ -41,6 +42,7 @@ export function createAccountLifecycleRepository() {
   async function findActiveOrgAdminOrganizationIdsByUserId(tx, userId, { lockShare = false } = {}) {
     const [rows] = await tx.execute(
       `SELECT DISTINCT om.organization_id FROM org_memberships om
+       JOIN organizations o ON o.id = om.organization_id AND o.status <> 'closed'
        JOIN membership_roles mr ON mr.org_membership_id = om.id
        WHERE om.user_id = ? AND om.status = 'active' AND mr.role_code = 'org_admin' AND mr.status = 'active'
        ORDER BY om.organization_id ASC${lockShare ? ' FOR SHARE' : ''}`,
@@ -197,18 +199,8 @@ export function createAccountLifecycleRepository() {
     );
     await tx.execute('DELETE FROM skill_check_attempts WHERE owner_user_id = ?', [userId]);
     await tx.execute('DELETE FROM learning_progress WHERE learner_user_id = ?', [userId]);
-    // Scores stay so that finished class results keep adding up; what the person wrote and was told goes.
-    await tx.execute(
-      `UPDATE assessment_answers s JOIN assessment_attempts t ON t.id = s.attempt_id
-          SET s.answer = NULL, s.stored_file_id = NULL, s.comment_text = NULL, s.updated_at = UTC_TIMESTAMP(3) WHERE t.learner_user_id = ?`,
-      [userId],
-    );
-    await tx.execute(
-      `UPDATE assessment_attempts SET feedback_text = NULL, redacted_at = UTC_TIMESTAMP(3), revision = revision + 1, updated_at = UTC_TIMESTAMP(3),
-          submitted_at = IF(status = 'in_progress', UTC_TIMESTAMP(3), submitted_at),
-          returned_at = COALESCE(returned_at, UTC_TIMESTAMP(3)), status = IF(status = 'redo_requested', status, 'returned') WHERE learner_user_id = ?`,
-      [userId],
-    );
+    const [attempts] = await tx.execute('SELECT id FROM assessment_attempts WHERE learner_user_id = ?', [userId]);
+    await redactAttempts(tx, attempts.map((row) => row.id));
     // The bytes are removed by the next clean-up run; from now on nobody can open them.
     await tx.execute('UPDATE stored_files SET deleted_at = UTC_TIMESTAMP(3), attached_at = NULL, updated_at = UTC_TIMESTAMP(3) WHERE owner_user_id = ? AND deleted_at IS NULL', [userId]);
     await tx.execute('DELETE FROM user_mfa_challenges WHERE user_id = ?', [userId]);
@@ -330,7 +322,7 @@ export function createAccountLifecycleRepository() {
                         JOIN membership_roles mr2 ON mr2.org_membership_id = om2.id AND mr2.role_code = 'org_admin' AND mr2.status = 'active'
                         JOIN users u2 ON u2.id = om2.user_id AND u2.status = 'active' AND u2.email_verified_at IS NOT NULL
                        WHERE om2.organization_id = o.id AND om2.status = 'active' AND om2.user_id <> om.user_id) AS hasOtherAdmin
-         FROM org_memberships om JOIN organizations o ON o.id = om.organization_id
+         FROM org_memberships om JOIN organizations o ON o.id = om.organization_id AND o.status <> 'closed'
          LEFT JOIN membership_roles mr ON mr.org_membership_id = om.id AND mr.status = 'active'
         WHERE om.user_id = ? AND om.status = 'active'
         GROUP BY o.id, o.public_id, o.name, o.status, om.user_id ORDER BY o.name ASC, o.id ASC`,

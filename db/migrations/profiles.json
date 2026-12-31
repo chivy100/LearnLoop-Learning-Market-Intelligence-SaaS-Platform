@@ -48,9 +48,9 @@
     {
       "schemaVersion": 1,
       "id": "g6-domain",
-      "version": 24,
+      "version": 25,
       "sourceManifest": "manifest.g6-domain.json",
-      "sourceManifestSha256": "00bf04c4971a74e72ddfa4e9747849263c4f6fd5efa5440c40a1a2e4ab5d9bc0",
+      "sourceManifestSha256": "7a8410f4451f1c92f6d43aadb34b0166111139c7bf176e195cab817476b5b729",
       "status": "PO_APPROVED",
       "migrationIds": [
         "010_selected_v1_progress_and_proposals",
@@ -80,7 +80,8 @@
         "034_saas_foundation",
         "035_learning_materials",
         "036_member_directory",
-        "037_moderation_appeals"
+        "037_moderation_appeals",
+        "038_organization_closure"
       ],
       "migrationChecksums": {
         "010_selected_v1_progress_and_proposals": "283cff760e35c555b3eae457881d19388b0e78328748d73e48a177f7ca5236da",
@@ -110,9 +111,10 @@
         "034_saas_foundation": "e2e7d3c3190cff1b4c718fe8029518e43118d5879bb0498290e6f0ff1237228c",
         "035_learning_materials": "2211b17ba01421a869ba3a5e5a5a02e8ce405a07399428591d3db156a0bc5334",
         "036_member_directory": "2c8a4ca74ce4ef172f0109a6fc1710d38a46be19d1b474b8979bf8e012bd0272",
-        "037_moderation_appeals": "173f365b48b30cfb858011b1c5e92dd1ba48c108787b996dcb5d52f8920260df"
+        "037_moderation_appeals": "173f365b48b30cfb858011b1c5e92dd1ba48c108787b996dcb5d52f8920260df",
+        "038_organization_closure": "bc69dcf9e8f9cc56566c8c10a4909963eefc7079b6ae44c842adf5fac7ff3c5e"
       },
-      "scopeRationale": "Everything added after the base tables: migrations 010 through 037.",
+      "scopeRationale": "Everything added after the base tables: migrations 010 through 038.",
       "scopeConstraint": "Forward-only. Back up a database that holds data before applying.",
       "requiredReferenceData": "None. Demo data is loaded separately.",
       "excluded": {
@@ -122,12 +124,12 @@
         "batch-007-scheduled-p3-snapshots": "Not part of this profile.",
         "batch-007-p5-ledger": "Not part of this profile."
       },
-      "profileSha256": "eab5cad7dd0d8af988e208d5ccb3446c78ab288fc2d0be3aa7f8a427e1e4b82f",
+      "profileSha256": "2c0c417f145f4dfae61c69cac68f18cd327d5367c466e6e8c980dcbd7fb1301e",
       "approval": {
         "authority": "PO",
         "decisionRef": "PO asked on 2026-12-31 to finish the V2 brief without further questions",
-        "approvedAt": "2026-12-31T12:07:51.138Z",
-        "profileSha256": "eab5cad7dd0d8af988e208d5ccb3446c78ab288fc2d0be3aa7f8a427e1e4b82f"
+        "approvedAt": "2026-12-31T12:14:13.979Z",
+        "profileSha256": "2c0c417f145f4dfae61c69cac68f18cd327d5367c466e6e8c980dcbd7fb1301e"
       },
       "baseProfile": {
         "id": "g5-foundation",

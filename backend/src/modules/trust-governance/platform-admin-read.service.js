@@ -5,7 +5,7 @@ import { createTrustGovernanceRepository } from './trust-governance.repository.j
 
 const ORG_SORTS = Object.freeze({ name: 'o.name', status: 'o.status', createdAt: 'o.created_at' });
 const USER_SORTS = Object.freeze({ displayName: 'u.display_name', createdAt: 'u.created_at' });
-const STATUSES = new Set(['draft', 'approved', 'suspended']);
+const STATUSES = new Set(['draft', 'approved', 'suspended', 'closed']);
 const USER_STATUSES = new Set(['pending_verification', 'active', 'suspended', 'disabled_pseudonymized']);
 const PLATFORM_ROLES = new Set(['learner', 'platform_moderator', 'platform_admin']);
 

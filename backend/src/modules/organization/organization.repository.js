@@ -23,6 +23,16 @@ export function createOrganizationRepository() {
     async setLogo(tx, { organizationId, fileId }) {
       await tx.execute('UPDATE organizations SET logo_file_id = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?', [fileId, organizationId]);
     },
+    /** Waiting invitations end with the organization; people keep their membership in case it is reopened. */
+    async close(tx, { organizationId, userId, reason }) {
+      await tx.execute(
+        "UPDATE organizations SET status = 'closed', closed_at = UTC_TIMESTAMP(3), closed_by_user_id = ?, close_reason = ?, updated_at = UTC_TIMESTAMP(3) WHERE id = ?",
+        [userId, reason, organizationId],
+      );
+      await tx.execute("UPDATE org_invitations SET status = 'revoked', decided_at = UTC_TIMESTAMP(3), updated_at = UTC_TIMESTAMP(3) WHERE organization_id = ? AND status = 'pending'", [organizationId]);
+      const [rows] = await tx.execute("SELECT user_id AS userId FROM org_memberships WHERE organization_id = ? AND status = 'active'", [organizationId]);
+      return rows.map((row) => row.userId);
+    },
     async isActiveMember(tx, { organizationId, userId }) {
       const [rows] = await tx.execute("SELECT 1 AS found FROM org_memberships WHERE organization_id = ? AND user_id = ? AND status = 'active' LIMIT 1", [organizationId, userId]);
       return rows.length > 0;

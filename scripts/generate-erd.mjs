@@ -1,11 +1,10 @@
 /**
  * Draws docs/erd.png from the live schema (read-only).
  * Usage: node --env-file=.env scripts/generate-erd.mjs
- * Run it with a database account that can see every table (the runtime account cannot see the
- * restricted support identity tables): set MYSQL_USER and MYSQL_PASSWORD for that one run.
+ * The runtime account cannot see a few restricted tables; the diagram names them instead of drawing them.
  */
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import os from 'node:os';
 import path from 'node:path';
@@ -27,15 +26,20 @@ const keys = await read(`SELECT TABLE_NAME t, CONSTRAINT_NAME n, COLUMN_NAME c, 
 await conn.end();
 
 const DOMAINS = [
-  ['Identity, organisation, audit', /^(users|credentials|user_security_tokens|auth_sessions|platform_role_grants|account_status_history|account_closure_requests|organizations|org_memberships|membership_roles|org_share_grants|audit_logs|email_outbox|user_notifications)$/],
+  ['Identity, organisation, audit', /^(users|credentials|user_security_tokens|auth_sessions|platform_role_grants|account_status_history|account_closure_requests|organizations|org_memberships|membership_roles|org_share_grants|audit_logs|email_outbox|user_notifications|user_mfa_\w+|notification_mutes|stored_files|org_invitations|organization_limits)$/],
   ['Market intelligence and AI', /^(ai_|data_sources|canonical_|skill_aliases|role_skill|taxonomy_|import_|job_|market_|watchlist)/],
   ['Personal growth', /^(learner_|career_|user_skills|skill_|membership_scoped|roadmap|learning_journals|consent_)/],
   ['Learning support and privacy', /^(learning_pulses|feedback_|support_|case_)/],
   ['Education and improvement', /^(education_|programs|cohort|instructor_|aggregate_|improvement_|proposal_|you_said)/],
-  ['Community and moderation', /^(study_|group_|community_|post_|content_|moderation_)/],
+  ['Learning materials and assessment', /^(learning_module|learning_progress|assessment)/],
+  ['Community and moderation', /^(study_|group_|community_|post_|content_|moderation_|member_)/],
   ['Onboarding and migration ledger', /./],
 ];
 const tables = [...new Set(columns.map((row) => row.t))];
+const migrations = path.join(root, 'db', 'migrations');
+const hidden = readdirSync(migrations).filter((name) => name.endsWith('.sql'))
+  .flatMap((name) => [...readFileSync(path.join(migrations, name), 'utf8').matchAll(/^CREATE TABLE (?:IF NOT EXISTS )?`?(\w+)/gmu)].map((match) => match[1]))
+  .filter((name) => !tables.includes(name));
 const domainOf = (table) => DOMAINS.findIndex(([, pattern]) => pattern.test(table));
 const constraints = new Map();
 for (const key of keys) {
@@ -98,7 +102,7 @@ const html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;backgrou
 .h{font-size:34px;font-weight:700;fill:#0f3d3e}.title{font-size:19px;font-weight:700;fill:#0f3d3e}.box{fill:#eef6fb;stroke:#2b6c8f}
 .name{font:700 13px Consolas,monospace;fill:#10324a}.row{font:11.5px Consolas,monospace;fill:#334155}.ref{fill:#9a3412}
 .link{fill:none;stroke:#64748b;stroke-width:1.1;opacity:.75}.end{fill:#64748b}</style>
-<svg width="${width}" height="${height}"><text x="${MARGIN}" y="56" class="h">LearnLoop entity relationships: ${tables.length} tables, ${foreign.length} foreign keys</text>${body}</svg>`;
+<svg width="${width}" height="${height}"><text x="${MARGIN}" y="56" class="h">LearnLoop entity relationships: ${tables.length} tables, ${foreign.length} foreign keys</text>${hidden.length ? `<text x="${MARGIN}" y="${height - 10}" class="row">Not drawn, restricted to operators: ${hidden.join(', ')}</text>` : ''}${body}</svg>`;
 
 const work = mkdtempSync(path.join(os.tmpdir(), 'learnloop-erd-'));
 const page = path.join(work, 'erd.html');
