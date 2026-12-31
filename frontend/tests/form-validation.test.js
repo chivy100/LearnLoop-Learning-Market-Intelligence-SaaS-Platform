@@ -14,7 +14,7 @@ const validPassword = 'AmberRiver-Garden-2026';
 
 test('registration validation reports all missing fields and focuses in the agreed order', () => {
   const errors = validateRegistrationForm();
-  assert.deepEqual(Object.keys(errors), ['displayName', 'email', 'password', 'confirmPassword']);
+  assert.deepEqual(Object.keys(errors), ['displayName', 'email', 'password', 'confirmPassword', 'ageConfirmed']);
   assert.equal(errors.displayName, 'Name is required.');
   assert.equal(errors.email, 'Email is required.');
   assert.equal(errors.password, 'Password is required.');
@@ -24,13 +24,13 @@ test('registration validation reports all missing fields and focuses in the agre
 });
 
 test('registration validation maps name, email, password and confirmation issues to their own fields', () => {
-  assert.deepEqual(validateRegistrationForm({ displayName: '', email: 'learner@example.com', password: validPassword, confirmPassword: validPassword }), {
+  assert.deepEqual(validateRegistrationForm({ displayName: '', email: 'learner@example.com', password: validPassword, confirmPassword: validPassword, ageConfirmed: true }), {
     displayName: 'Name is required.',
   });
-  assert.deepEqual(validateRegistrationForm({ displayName: 'Learner', email: '', password: validPassword, confirmPassword: validPassword }), {
+  assert.deepEqual(validateRegistrationForm({ displayName: 'Learner', email: '', password: validPassword, confirmPassword: validPassword, ageConfirmed: true }), {
     email: 'Email is required.',
   });
-  assert.deepEqual(validateRegistrationForm({ displayName: 'Learner', email: 'bad-email', password: validPassword, confirmPassword: validPassword }), {
+  assert.deepEqual(validateRegistrationForm({ displayName: 'Learner', email: 'bad-email', password: validPassword, confirmPassword: validPassword, ageConfirmed: true }), {
     email: 'Enter a valid email address.',
   });
   assert.match(validateRegistrationForm({ displayName: 'Learner', email: 'learner@example.com', password: 'short', confirmPassword: 'short' }).password, /15 to 128/);
