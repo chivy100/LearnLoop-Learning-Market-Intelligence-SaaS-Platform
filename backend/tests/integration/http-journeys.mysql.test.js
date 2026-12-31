@@ -15,7 +15,7 @@ test('[GATED MYSQL INTEGRATION] main journeys over HTTP', integrationOptions, as
 
   await t.test('registration, email verification and sign-in', async () => {
     const who = person('learner');
-    await post(who, '/auth/register', { email: who.email, password: PASSWORD, displayName: 'Learner' });
+    await post(who, '/auth/register', { email: who.email, password: PASSWORD, displayName: 'Learner', ageConfirmed: true });
     assert.equal((await post(who, '/auth/login', { email: who.email, password: PASSWORD }, { status: 403 })).code, 'ACCOUNT_PENDING_VERIFICATION');
     await post(who, '/auth/verify-email', { token: mailFor('verify', who).oneTimeToken });
     await post(who, '/auth/login', { email: who.email, password: `${PASSWORD} wrong` }, { status: 401 });
@@ -36,7 +36,7 @@ test('[GATED MYSQL INTEGRATION] main journeys over HTTP', integrationOptions, as
   await t.test('a second registration cannot take over the account; password reset ends other sessions', async () => {
     const who = await join('resetter');
     const stranger = person('stranger');
-    await post(stranger, '/auth/register', { email: who.email, password: `${PASSWORD} stranger`, displayName: 'Stranger' });
+    await post(stranger, '/auth/register', { email: who.email, password: `${PASSWORD} stranger`, displayName: 'Stranger', ageConfirmed: true });
     await post(stranger, '/auth/login', { email: who.email, password: `${PASSWORD} stranger` }, { status: 401 });
     await post(who, '/auth/refresh', {});
     await post(who, '/auth/password-reset/request', { email: who.email });

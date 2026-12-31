@@ -384,6 +384,8 @@ function restore() {
   if (!content.includes('CREATE TABLE `schema_migrations`')) fail('This file is not a complete LearnLoop backup. Nothing was changed.');
   sql(mysql, current.dir, current.port, `DROP DATABASE IF EXISTS ${DATABASE}; CREATE DATABASE ${DATABASE} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`);
   sql(mysql, current.dir, current.port, content, DATABASE);
+  // Dropping the database also dropped the rights on its routines.
+  applyRuntimeRights(mysql, current.dir, current.port);
   const files = `${file}.files`;
   // Files uploaded after the backup stay in the folder: no row names them, so nobody can open them.
   if (existsSync(files)) cpSync(files, storageFolder(), { recursive: true });

@@ -35,7 +35,8 @@ test('registration validation maps name, email, password and confirmation issues
   });
   assert.match(validateRegistrationForm({ displayName: 'Learner', email: 'learner@example.com', password: 'short', confirmPassword: 'short' }).password, /15 to 128/);
   assert.equal(validateRegistrationForm({ displayName: 'Learner', email: 'learner@example.com', password: validPassword, confirmPassword: 'different' }).confirmPassword, 'The passwords do not match.');
-  assert.deepEqual(validateRegistrationForm({ displayName: 'Learner', email: 'learner@example.com', password: validPassword, confirmPassword: validPassword }), {});
+  assert.deepEqual(validateRegistrationForm({ displayName: 'Learner', email: 'learner@example.com', password: validPassword, confirmPassword: validPassword, ageConfirmed: true }), {});
+  assert.equal(validateRegistrationForm({ displayName: 'Learner', email: 'learner@example.com', password: validPassword, confirmPassword: validPassword }).ageConfirmed, 'Confirm that you are 16 or older.');
 });
 
 test('login preserves legacy password length while validating email, empty password and control characters', () => {

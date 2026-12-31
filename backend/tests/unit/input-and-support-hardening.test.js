@@ -26,7 +26,7 @@ test('accountCloseBodySchema keeps 1..128 Unicode code points while registerBody
   // Short existing password (1..14) is accepted ONLY for currentPassword verification, never for new password creation.
   assert.equal(parseStrictDto(accountCloseBodySchema, { confirmation: true, currentPassword: 'legacy-10c' }).currentPassword, 'legacy-10c');
   assert.throws(
-    () => parseStrictDto(registerBodySchema, { email: 'new@example.test', displayName: 'New User', password: 'legacy-10c' }),
+    () => parseStrictDto(registerBodySchema, { email: 'new@example.test', displayName: 'New User', ageConfirmed: true, password: 'legacy-10c' }),
     (err) => err instanceof AppError && err.statusCode === 422 && err.code === 'WEAK_OR_BLOCKED_PASSWORD',
   );
 

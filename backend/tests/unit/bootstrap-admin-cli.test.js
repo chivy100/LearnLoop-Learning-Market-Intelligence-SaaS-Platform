@@ -112,6 +112,24 @@ test('CLI rejects non-local environments, targets, and command-line secrets befo
   assert.equal(gatewayCalls, 0);
 });
 
+test('a real server can create its first admin only with the server flag and the production schema', async () => {
+  const serverEnv = { ...localEnv, APP_ENV: 'production', NODE_ENV: 'production', MYSQL_DATABASE: 'learnloop_prod', LEARNLOOP_SERVER_BOOTSTRAP: '1' };
+  const run = (env) => runBootstrapAdminCli({
+    env,
+    argv: [],
+    promptText: async () => { throw new Error('asked'); },
+    promptSecret: async () => '',
+    parseConfig: () => ({ MYSQL_USER: 'learnloop_app' }),
+    createGateway: () => { throw new Error('should not be called'); },
+    stdout: { write() {} },
+  });
+  // Getting as far as the first question shows the environment was accepted.
+  await assert.rejects(() => run(serverEnv), /asked/);
+  for (const change of [{ LEARNLOOP_SERVER_BOOTSTRAP: undefined }, { MYSQL_DATABASE: 'learnloop_dev' }, { MYSQL_HOST: 'db.example.invalid' }, { NODE_ENV: 'development' }]) {
+    await assert.rejects(() => run({ ...serverEnv, ...change }), (error) => error.code === 'BOOTSTRAP_LOCAL_ENV_REQUIRED');
+  }
+});
+
 test('accepts only the approved application DB identity as configuration policy', async () => {
   for (const mysqlUser of [undefined, '', '   ', 'root', 'learnloop_migrator', 'other_user', 'learnloop_app@localhost', 'LEARNLOOP_APP']) {
     const prompts = promptFixture();

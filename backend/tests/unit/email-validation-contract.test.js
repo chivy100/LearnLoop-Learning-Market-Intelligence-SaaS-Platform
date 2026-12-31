@@ -10,7 +10,7 @@ import { emailValidationVectors } from '../../../shared/test-vectors/email-valid
 
 test('backend email endpoints match shared acceptance vectors and normalization', () => {
   const schemas = [
-    (email) => registerBodySchema.safeParse({ email, password: 'AmberRiver-Garden-2026', displayName: 'Learner' }),
+    (email) => registerBodySchema.safeParse({ email, password: 'AmberRiver-Garden-2026', displayName: 'Learner', ageConfirmed: true }),
     (email) => loginBodySchema.safeParse({ email, password: 'legacy-password' }),
     (email) => passwordResetRequestBodySchema.safeParse({ email }),
     (email) => verifyEmailResendBodySchema.safeParse({ email }),

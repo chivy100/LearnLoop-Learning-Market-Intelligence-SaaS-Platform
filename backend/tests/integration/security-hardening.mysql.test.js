@@ -218,11 +218,11 @@ test('[GATED MYSQL INTEGRATION] race & token revocation', {
       const email = `b1-takeover-${mode}-${randomUUID()}@example.invalid`;
       const mine = (kind) => inbox.filter((mail) => mail.to === email && mail.kind === kind);
 
-      const first = await auth.register({ payload: { email, password: 'Stranger-Chosen-Secret-1', displayName: 'Stranger' }, requestId: randomUUID() });
+      const first = await auth.register({ payload: { email, password: 'Stranger-Chosen-Secret-1', displayName: 'Stranger', ageConfirmed: true }, requestId: randomUUID() });
       await settle();
       assert.equal(mine('verify').length, 1);
 
-      const second = await auth.register({ payload: { email, password: 'Owner-Typed-Secret-22', displayName: 'Owner' }, requestId: randomUUID() });
+      const second = await auth.register({ payload: { email, password: 'Owner-Typed-Secret-22', displayName: 'Owner', ageConfirmed: true }, requestId: randomUUID() });
       assert.deepEqual(Object.keys(second).sort(), Object.keys(first).sort());
       assert.equal(second.verificationEmail, first.verificationEmail);
       await settle();

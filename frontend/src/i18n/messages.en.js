@@ -434,6 +434,8 @@ export const EN = Object.freeze({
   'Vui lòng nhập mật khẩu.': 'Enter your password.',
   'Vui lòng nhập mật khẩu mới.': 'Enter a new password.',
   'Vui lòng xác nhận mật khẩu.': 'Confirm your password.',
+  'Hãy xác nhận bạn từ 16 tuổi trở lên.': 'Confirm that you are 16 or older.',
+  'Tôi từ 16 tuổi trở lên.': 'I am 16 or older.',
   'Vui lòng xác nhận mật khẩu mới.': 'Confirm your new password.',
   'Mật khẩu không được chứa ký tự điều khiển.': 'The password cannot contain control characters.',
   'Mật khẩu tối đa 128 ký tự Unicode.': 'The password can be at most 128 Unicode characters.',

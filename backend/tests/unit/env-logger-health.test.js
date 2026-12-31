@@ -243,7 +243,7 @@ test('[IN-MEMORY MOCK HTTP] server runtime entrypoint fails fast on invalid env 
     method: 'POST',
     headers: { 'content-type': 'application/json', origin: 'http://localhost:5173' },
     body: JSON.stringify({
-      displayName: 'Offline Test User',
+      displayName: 'Offline Test User', ageConfirmed: true,
       email: 'offline-test@example.test',
       password: 'ValidSyntheticPassword#2026!',
     }),

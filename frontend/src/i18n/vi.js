@@ -257,6 +257,7 @@ const VALIDATION_MESSAGES_VI = Object.freeze({
   'Enter your current password.': t('Vui lòng nhập mật khẩu hiện tại.'),
   'The new password must be different from the current one.': t('Mật khẩu mới phải khác mật khẩu đang dùng.'),
   'Confirm your password.': t('Vui lòng xác nhận mật khẩu.'),
+  'Confirm that you are 16 or older.': t('Hãy xác nhận bạn từ 16 tuổi trở lên.'),
   'Confirm your new password.': t('Vui lòng xác nhận mật khẩu mới.'),
   'Password cannot contain control characters.': t('Mật khẩu không được chứa ký tự điều khiển.'),
   'Password must be 128 Unicode characters or fewer.': t('Mật khẩu tối đa 128 ký tự Unicode.'),

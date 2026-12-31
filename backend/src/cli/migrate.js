@@ -12,7 +12,10 @@ import {
   runMigrations,
 } from '../db/migrator.js';
 
-export const ALLOWED_MIGRATION_DATABASES = Object.freeze(['learnloop_dev', 'learnloop_test']);
+export const PRODUCTION_DATABASE = 'learnloop_prod';
+export const ALLOWED_MIGRATION_DATABASES = Object.freeze(['learnloop_dev', 'learnloop_test', PRODUCTION_DATABASE]);
+// The maintainer's own development, UAT and walkthrough databases; never a production server.
+const RESERVED_MAINTAINER_PORTS = Object.freeze([3307, 3308, 3316]);
 export const MIGRATION_ACCOUNT = 'learnloop_migrator';
 export const MIGRATION_HOST = '127.0.0.1';
 export const MIGRATION_PORT = 3307;
@@ -24,8 +27,8 @@ const CLI_DIRECTORY = path.dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_MIGRATIONS_DIRECTORY = path.resolve(CLI_DIRECTORY, '../../../db/migrations');
 
 const migrationEnvironmentSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test']),
-  APP_ENV: z.enum(['development', 'test']),
+  NODE_ENV: z.enum(['development', 'test', 'production']),
+  APP_ENV: z.enum(['development', 'test', 'staging', 'production']),
   MYSQL_HOST: z.string().trim().min(1),
   MYSQL_PORT: z.coerce.number().int().min(1).max(65535),
   MYSQL_DATABASE: z.string().trim().min(1),
@@ -38,7 +41,7 @@ const migrationEnvironmentSchema = z.object({
 const SAFE_FAILURES = Object.freeze({
   MIGRATION_ARGS_INVALID: 'Invalid command arguments.',
   MIGRATION_TARGET_REQUIRED: 'Choose an explicit allowed database target.',
-  MIGRATION_TARGET_FORBIDDEN: 'Only learnloop_dev and learnloop_test are allowed.',
+  MIGRATION_TARGET_FORBIDDEN: 'Only learnloop_dev, learnloop_test and learnloop_prod are allowed.',
   MIGRATION_PROFILE_REQUIRED: 'Choose a named migration profile; the full ACTIVE set is never selected implicitly.',
   MIGRATION_PROFILE_UNKNOWN: 'The requested migration profile is not defined.',
   MIGRATION_PROFILE_INVALID: 'Migration profile metadata is invalid or inconsistent with the manifest.',
@@ -131,17 +134,24 @@ export function validateMigrationEnvironment(rawEnv, targetDatabase) {
   const result = migrationEnvironmentSchema.safeParse(rawEnv);
   if (!result.success) throw migrationError('MIGRATION_ENV_INVALID');
   const config = result.data;
+  const production = targetDatabase === PRODUCTION_DATABASE;
   const expectedEnv = targetDatabase === 'learnloop_test' ? 'test' : 'development';
-  if (config.MYSQL_DATABASE !== targetDatabase || config.APP_ENV !== expectedEnv || config.NODE_ENV !== expectedEnv) {
+  const envMatches = production
+    ? config.NODE_ENV === 'production' && ['staging', 'production'].includes(config.APP_ENV)
+    : config.APP_ENV === expectedEnv && config.NODE_ENV === expectedEnv;
+  if (config.MYSQL_DATABASE !== targetDatabase || !envMatches) {
     throw migrationError('MIGRATION_ENV_TARGET_MISMATCH');
   }
   const uat = rawEnv.LEARNLOOP_UAT === '1' && targetDatabase === 'learnloop_dev';
   // Any other port is accepted only for a server whose identity was pinned when it was created
-  // (scripts/local-mysql.mjs); the connected server_uuid is checked again before any DDL.
-  const pinnedUuid = !uat && SERVER_UUID.test(rawEnv.LEARNLOOP_LOCAL_SERVER_UUID ?? '')
-    ? rawEnv.LEARNLOOP_LOCAL_SERVER_UUID.toLowerCase() : null;
-  const portAllowed = uat ? config.MYSQL_PORT === UAT_MIGRATION_PORT
-    : config.MYSQL_PORT === MIGRATION_PORT || (pinnedUuid !== null && config.MYSQL_PORT !== UAT_MIGRATION_PORT);
+  // (scripts/local-mysql.mjs, or scripts/server.mjs on a real server); the connected server_uuid
+  // is checked again before any DDL. Production has no default port: it is always pinned.
+  const pin = production ? rawEnv.LEARNLOOP_SERVER_UUID : rawEnv.LEARNLOOP_LOCAL_SERVER_UUID;
+  const pinnedUuid = !uat && SERVER_UUID.test(pin ?? '') ? pin.toLowerCase() : null;
+  let portAllowed;
+  if (production) portAllowed = pinnedUuid !== null && !RESERVED_MAINTAINER_PORTS.includes(config.MYSQL_PORT);
+  else if (uat) portAllowed = config.MYSQL_PORT === UAT_MIGRATION_PORT;
+  else portAllowed = config.MYSQL_PORT === MIGRATION_PORT || (pinnedUuid !== null && config.MYSQL_PORT !== UAT_MIGRATION_PORT);
   if (config.MYSQL_HOST !== MIGRATION_HOST || !portAllowed) {
     throw migrationError('MIGRATION_ENDPOINT_NOT_ALLOWED');
   }

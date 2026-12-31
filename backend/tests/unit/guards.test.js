@@ -185,7 +185,7 @@ test('[PURE UNIT] register, reset, and change schemas enforce 15..128 NFC policy
     () => parseStrictDto(registerBodySchema, {
       email: 'learner@example.com',
       password: '               ',
-      displayName: 'Whitespace',
+      displayName: 'Whitespace', ageConfirmed: true,
     }),
     (e) => e.statusCode === 422 && e.code === 'WEAK_OR_BLOCKED_PASSWORD',
   );
@@ -193,7 +193,7 @@ test('[PURE UNIT] register, reset, and change schemas enforce 15..128 NFC policy
     () => parseStrictDto(registerBodySchema, {
       email: 'learner@example.com',
       password: 'ShortPass12345',
-      displayName: 'TooShort14',
+      displayName: 'TooShort14', ageConfirmed: true,
     }),
     (e) => e.statusCode === 422 && e.code === 'WEAK_OR_BLOCKED_PASSWORD',
   );
@@ -215,7 +215,7 @@ test('[PURE UNIT] register, reset, and change schemas enforce 15..128 NFC policy
   const cleanReg = parseStrictDto(registerBodySchema, {
     email: '  Learner.User@Example.COM ',
     password: 'StrongPassword123',
-    displayName: 'Nguyen Van A',
+    displayName: 'Nguyen Van A', ageConfirmed: true,
   });
   assert.equal(cleanReg.email, 'learner.user@example.com');
   assert.equal(cleanReg.displayName, 'Nguyen Van A');
@@ -226,7 +226,7 @@ test('[PURE UNIT] register, reset, and change schemas enforce 15..128 NFC policy
       parseStrictDto(registerBodySchema, {
         email: 'attacker@example.com',
         password: 'StrongPassword123',
-        displayName: 'Attacker',
+        displayName: 'Attacker', ageConfirmed: true,
         role: 'platform_admin',
       }),
     (e) => e.statusCode === 422 && e.code === 'VALIDATION_ERROR',
@@ -235,7 +235,7 @@ test('[PURE UNIT] register, reset, and change schemas enforce 15..128 NFC policy
     () =>
       parseStrictDto(registerBodySchema, {
         email: 'learner@example.com',
-        displayName: 'MissingPassword',
+        displayName: 'MissingPassword', ageConfirmed: true,
       }),
     (e) => e.statusCode === 422 && e.code === 'VALIDATION_ERROR',
   );

@@ -24,7 +24,23 @@ function assertApprovedBootstrapDbIdentity(value, { requireCanonicalValue = fals
   }
 }
 
+/**
+ * The first Platform Admin of a real server: only through scripts/server.mjs, run on that server.
+ * The database itself refuses once any Platform Admin has ever existed.
+ */
+function isServerBootstrap(env) {
+  return env.LEARNLOOP_SERVER_BOOTSTRAP === '1'
+    && ['staging', 'production'].includes(String(env.APP_ENV ?? '').trim().toLowerCase())
+    && String(env.NODE_ENV ?? '').trim().toLowerCase() === 'production'
+    && String(env.MYSQL_DATABASE ?? '').trim().toLowerCase() === 'learnloop_prod'
+    && ['localhost', '127.0.0.1', '::1'].includes(String(env.MYSQL_HOST ?? '').trim().toLowerCase());
+}
+
 function assertLocalBootstrapEnvironment(env) {
+  if (isServerBootstrap(env)) {
+    assertApprovedBootstrapDbIdentity(env.MYSQL_USER);
+    return;
+  }
   const appEnv = typeof env.APP_ENV === 'string' ? env.APP_ENV.trim().toLowerCase() : '';
   const nodeEnv = typeof env.NODE_ENV === 'string' ? env.NODE_ENV.trim().toLowerCase() : '';
   const databaseName = typeof env.MYSQL_DATABASE === 'string' ? env.MYSQL_DATABASE.trim().toLowerCase() : '';
@@ -162,6 +178,7 @@ export async function runBootstrapAdminCli({
     appEnv: env.APP_ENV,
     nodeEnv: env.NODE_ENV,
     rawInput: { displayName, email, password, reason, confirmationToken },
+    allowProdBreakGlass: isServerBootstrap(env),
   });
 
   const passwordHash = await hashPassword(password, {
@@ -181,7 +198,7 @@ export async function runBootstrapAdminCli({
       requestId: makeUuid(),
       now: now(),
     });
-    stdout.write('Initial local Platform Admin bootstrap completed.\n');
+    stdout.write('Initial Platform Admin bootstrap completed.\n');
     return result;
   } finally {
     await dbGateway.close();

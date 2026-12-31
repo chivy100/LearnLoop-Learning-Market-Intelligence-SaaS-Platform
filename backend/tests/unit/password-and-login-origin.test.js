@@ -45,7 +45,7 @@ test('[PURE UNIT] Password Policy enforces 15..128 Unicode code points, NFC norm
     () => parseStrictDto(registerBodySchema, {
       email: 'learner@example.com',
       password: len14,
-      displayName: 'Learner',
+      displayName: 'Learner', ageConfirmed: true,
     }),
     (e) => e.statusCode === 422 && e.code === 'WEAK_OR_BLOCKED_PASSWORD' && e.details?.[0]?.issue === 'PASSWORD_TOO_SHORT',
   );
@@ -141,7 +141,7 @@ test('[PURE UNIT] Password Policy enforces 15..128 Unicode code points, NFC norm
   const regDto = parseStrictDto(registerBodySchema, {
     email: 'spaces@example.com',
     password: withEdgeSpaces,
-    displayName: 'Edge Space Tester',
+    displayName: 'Edge Space Tester', ageConfirmed: true,
   });
   assert.equal(regDto.password, withEdgeSpaces);
 
@@ -628,7 +628,7 @@ test('[IN-MEMORY MOCK HTTP] Error contract preserves 422 WEAK_OR_BLOCKED_PASSWOR
 
   // 1. New password < 15 code points -> HTTP 422 WEAK_OR_BLOCKED_PASSWORD (ZodError must NOT mask it as VALIDATION_ERROR)
   for (const [pathUrl, payload, secret] of [
-    ['/api/v1/auth/register', { email: 'u@example.com', password: 'Under15Chars!', displayName: 'Learner' }, 'Under15Chars!'],
+    ['/api/v1/auth/register', { email: 'u@example.com', password: 'Under15Chars!', displayName: 'Learner', ageConfirmed: true }, 'Under15Chars!'],
     ['/api/v1/auth/password-reset/confirm', { token: 't'.repeat(32), newPassword: 'Under15Chars!' }, 'Under15Chars!'],
   ]) {
     const res = await fetch(`${baseUrl}${pathUrl}`, {
@@ -646,7 +646,7 @@ test('[IN-MEMORY MOCK HTTP] Error contract preserves 422 WEAK_OR_BLOCKED_PASSWOR
   const wsRes = await fetch(`${baseUrl}/api/v1/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: 'u@example.com', password: '               ', displayName: 'Learner' }),
+    body: JSON.stringify({ email: 'u@example.com', password: '               ', displayName: 'Learner', ageConfirmed: true }),
   });
   assert.equal(wsRes.status, 422);
   const wsBody = await wsRes.json();
@@ -655,8 +655,8 @@ test('[IN-MEMORY MOCK HTTP] Error contract preserves 422 WEAK_OR_BLOCKED_PASSWOR
 
   // 3. Internal & context-specific blocklist -> HTTP 422 WEAK_OR_BLOCKED_PASSWORD without leaking password/email/blocklist
   for (const [pathUrl, payload, secret] of [
-    ['/api/v1/auth/register', { email: 'u@example.com', password: 'password1234567', displayName: 'Learner' }, 'password1234567'],
-    ['/api/v1/auth/register', { email: 'LongUniqueEmailUser@Example.COM', password: 'LongUniqueEmailUser', displayName: 'Learner' }, 'LongUniqueEmailUser'],
+    ['/api/v1/auth/register', { email: 'u@example.com', password: 'password1234567', displayName: 'Learner', ageConfirmed: true }, 'password1234567'],
+    ['/api/v1/auth/register', { email: 'LongUniqueEmailUser@Example.COM', password: 'LongUniqueEmailUser', displayName: 'Learner', ageConfirmed: true }, 'LongUniqueEmailUser'],
     ['/api/v1/auth/password-reset/confirm', { token: 't'.repeat(32), newPassword: 'learner@example.com' }, 'learner@example.com'],
   ]) {
     const res = await fetch(`${baseUrl}${pathUrl}`, {
@@ -691,7 +691,7 @@ test('[IN-MEMORY MOCK HTTP] Error contract preserves 422 WEAK_OR_BLOCKED_PASSWOR
   // 5. Over max (> 128 code points) -> HTTP 422 VALIDATION_ERROR (PASSWORD_TOO_LONG), no input echoed
   const overMaxSecret = `UniqueSecretPrefix_${'Z'.repeat(120)}`;
   for (const [pathUrl, payload] of [
-    ['/api/v1/auth/register', { email: 'u@example.com', password: overMaxSecret, displayName: 'Learner' }],
+    ['/api/v1/auth/register', { email: 'u@example.com', password: overMaxSecret, displayName: 'Learner', ageConfirmed: true }],
     ['/api/v1/auth/login', { email: 'u@example.com', password: overMaxSecret }],
   ]) {
     const res = await fetch(`${baseUrl}${pathUrl}`, {

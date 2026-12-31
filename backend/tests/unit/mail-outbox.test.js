@@ -109,7 +109,7 @@ test('with a queue, registration and the neutral requests return without contact
       },
     },
   });
-  const result = await service.register({ payload: { email: 'q@example.test', password: 'Mot-mat-khau-rat-dai-2026', displayName: 'Hàng Đợi' } });
+  const result = await service.register({ payload: { email: 'q@example.test', password: 'Mot-mat-khau-rat-dai-2026', displayName: 'Hàng Đợi', ageConfirmed: true } });
   assert.equal(result.verificationEmail, 'queued');
   assert.deepEqual(await service.resendEmailVerification({ payload: { email: 'q@example.test' } }), { accepted: true });
   assert.deepEqual(await service.requestPasswordReset({ payload: { email: 'q@example.test' } }), { accepted: true });

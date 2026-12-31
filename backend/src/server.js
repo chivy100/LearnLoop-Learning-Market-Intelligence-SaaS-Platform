@@ -61,7 +61,7 @@ export function createServerRuntime({
     registerRoutes: composedRegisterRoutes,
     getReadiness: () => ready,
     checkDatabase: checkDatabase ?? appRuntime.checkDatabase,
-    accessLog: logFormat === 'pretty',
+    accessLog: logFormat === 'pretty' || (['staging', 'production'].includes(config.APP_ENV) && 'problems'),
   });
   const server = http.createServer(app);
   const activeSockets = new Set();

@@ -85,7 +85,7 @@ export async function startJourney(t, { env = {} } = {}) {
   }
   async function join(label) {
     const who = person(label);
-    await post(who, '/auth/register', { email: who.email, password: PASSWORD, displayName: label });
+    await post(who, '/auth/register', { email: who.email, password: PASSWORD, displayName: label, ageConfirmed: true });
     await post(who, '/auth/verify-email', { token: mailFor('verify', who).oneTimeToken });
     await login(who);
     return who;

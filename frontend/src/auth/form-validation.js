@@ -40,7 +40,7 @@ export function validateLoginForm({ email = '', password = '' } = {}) {
   return errors;
 }
 
-export function validateRegistrationForm({ displayName = '', email = '', password = '', confirmPassword = '' } = {}) {
+export function validateRegistrationForm({ displayName = '', email = '', password = '', confirmPassword = '', ageConfirmed = false } = {}) {
   const errors = {};
   const name = typeof displayName === 'string' ? displayName.trim() : '';
   if (!name) errors.displayName = 'Name is required.';
@@ -54,6 +54,7 @@ export function validateRegistrationForm({ displayName = '', email = '', passwor
 
   if (!confirmPassword) errors.confirmPassword = 'Confirm your password.';
   else if (password.normalize('NFC') !== confirmPassword.normalize('NFC')) errors.confirmPassword = 'The passwords do not match.';
+  if (ageConfirmed !== true) errors.ageConfirmed = 'Confirm that you are 16 or older.';
   return errors;
 }
 

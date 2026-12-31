@@ -1371,7 +1371,7 @@ async function registerVerifyAndLogin(ctx, { email = 'learner@example.com', disp
   const regRes = await fetch(`${ctx.baseUrl}/api/v1/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password, displayName }),
+    body: JSON.stringify({ email, password, displayName, ageConfirmed: true }),
   });
   assert.equal(regRes.status, 201);
 
@@ -2172,13 +2172,13 @@ test('[IN-MEMORY MOCK] Staging Secure cookie flag (parseEnv smtp config only; sp
   const reg1 = await fetch(`${ctx.baseUrl}/api/v1/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: 'rlreg1@example.com', password: VALID_TEST_PASSWORD, displayName: 'RL Reg1' }),
+    body: JSON.stringify({ email: 'rlreg1@example.com', password: VALID_TEST_PASSWORD, displayName: 'RL Reg1', ageConfirmed: true }),
   });
   assert.equal(reg1.status, 201);
   const reg2 = await fetch(`${ctx.baseUrl}/api/v1/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: 'rlreg2@example.com', password: VALID_TEST_PASSWORD, displayName: 'RL Reg2' }),
+    body: JSON.stringify({ email: 'rlreg2@example.com', password: VALID_TEST_PASSWORD, displayName: 'RL Reg2', ageConfirmed: true }),
   });
   assert.equal(reg2.status, 429);
 
@@ -2507,7 +2507,7 @@ test('[IN-MEMORY MOCK HTTP] Mailer disabled behavior (Register 503 zero-mutation
     body: JSON.stringify({
       email: 'disabled-reg@example.com',
       password: VALID_TEST_PASSWORD,
-      displayName: 'Disabled Reg',
+      displayName: 'Disabled Reg', ageConfirmed: true,
     }),
   });
   assert.equal(regDisabled.status, 503);
@@ -2540,7 +2540,7 @@ test('[IN-MEMORY MOCK HTTP] Mailer disabled behavior (Register 503 zero-mutation
     body: JSON.stringify({
       email: 'delivery@example.com',
       password: VALID_TEST_PASSWORD,
-      displayName: 'Delivery User',
+      displayName: 'Delivery User', ageConfirmed: true,
     }),
   });
   assert.equal(regRes.status, 201);
@@ -3042,7 +3042,7 @@ test('[IN-MEMORY MOCK HTTP] GROUP E1 (MAIL-01/02): disabled mailer behavior, com
         body: JSON.stringify({
           email: `conc-disabled-${i}@example.com`,
           password: VALID_TEST_PASSWORD,
-          displayName: `User ${i}`,
+          displayName: `User ${i}`, ageConfirmed: true,
         }),
       }),
     );
@@ -3135,7 +3135,7 @@ test('[IN-MEMORY MOCK HTTP] GROUP E1 (MAIL-01/02): disabled mailer behavior, com
     body: JSON.stringify({
       email: 'stranded-pending@example.com',
       password: VALID_TEST_PASSWORD,
-      displayName: 'Stranded Pending',
+      displayName: 'Stranded Pending', ageConfirmed: true,
     }),
   });
   assert.equal(failedReg.status, 201);
@@ -3198,7 +3198,7 @@ test('[IN-MEMORY MOCK HTTP] GROUP E1 (MAIL-01/02): disabled mailer behavior, com
     body: JSON.stringify({
       email: 'stranded-pending@example.com',
       password: VALID_TEST_PASSWORD,
-      displayName: 'Stranded Pending',
+      displayName: 'Stranded Pending', ageConfirmed: true,
     }),
   });
   assert.equal(retryReg.status, 201);

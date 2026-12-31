@@ -570,6 +570,21 @@ test('[PURE UNIT] port 3308 is accepted only for the declared isolated UAT insta
   assert.throws(() => validateMigrationEnvironment(validEnv({ MYSQL_PORT: '3308', LEARNLOOP_UAT: '1' }), 'learnloop_test'), refused);
 });
 
+test('[PURE UNIT] the production schema needs production settings and a pinned server, never a maintainer port', () => {
+  const uuid = '0f7a9c1e-1111-2222-3333-444455556666';
+  const prod = { NODE_ENV: 'production', APP_ENV: 'production', MYSQL_DATABASE: 'learnloop_prod', MYSQL_PORT: '3306' };
+  const env = (extra) => validEnv({ ...prod, LEARNLOOP_SERVER_UUID: uuid, ...extra });
+  assert.equal(validateMigrationEnvironment(env({}), 'learnloop_prod').expectedServerUuid, uuid);
+  assert.equal(validateMigrationEnvironment(env({ APP_ENV: 'staging' }), 'learnloop_prod').APP_ENV, 'staging');
+  assert.throws(() => validateMigrationEnvironment(env({ NODE_ENV: 'development', APP_ENV: 'development' }), 'learnloop_prod'), { code: 'MIGRATION_ENV_TARGET_MISMATCH' });
+  assert.throws(() => validateMigrationEnvironment(env({ MYSQL_DATABASE: 'learnloop_dev' }), 'learnloop_dev'), { code: 'MIGRATION_ENV_TARGET_MISMATCH' });
+  for (const extra of [{ LEARNLOOP_SERVER_UUID: undefined }, { MYSQL_PORT: '3307' }, { MYSQL_PORT: '3308' }, { MYSQL_PORT: '3316' }, { MYSQL_HOST: 'db.example.invalid' }]) {
+    assert.throws(() => validateMigrationEnvironment(env(extra), 'learnloop_prod'), { code: 'MIGRATION_ENDPOINT_NOT_ALLOWED' });
+  }
+  // The pin for a developer's own server never opens production.
+  assert.throws(() => validateMigrationEnvironment(env({ LEARNLOOP_SERVER_UUID: undefined, LEARNLOOP_LOCAL_SERVER_UUID: uuid }), 'learnloop_prod'), { code: 'MIGRATION_ENDPOINT_NOT_ALLOWED' });
+});
+
 test('[PURE UNIT] another port needs the pinned identity of a locally created server and never reaches UAT', () => {
   const dev = { NODE_ENV: 'development', APP_ENV: 'development', MYSQL_DATABASE: 'learnloop_dev' };
   const uuid = '0f7a9c1e-1111-2222-3333-444455556666';

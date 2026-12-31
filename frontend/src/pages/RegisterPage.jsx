@@ -15,6 +15,7 @@ export default function RegisterPage() {
   const [form, setForm] = useState({ displayName: '', email: '', password: '' });
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -22,7 +23,7 @@ export default function RegisterPage() {
   const submitting = useRef(false);
 
   function update(key, value) {
-    const next = { ...form, [key]: value, confirmPassword };
+    const next = { ...form, [key]: value, confirmPassword, ageConfirmed };
     setForm((current) => ({ ...current, [key]: value }));
     setError(null);
     if (Object.keys(fieldErrors).length > 0) setFieldErrors(validateRegistrationForm(next));
@@ -31,18 +32,24 @@ export default function RegisterPage() {
   function updateConfirmPassword(value) {
     setConfirmPassword(value);
     setError(null);
-    if (Object.keys(fieldErrors).length > 0) setFieldErrors(validateRegistrationForm({ ...form, confirmPassword: value }));
+    if (Object.keys(fieldErrors).length > 0) setFieldErrors(validateRegistrationForm({ ...form, confirmPassword: value, ageConfirmed }));
+  }
+
+  function updateAgeConfirmed(value) {
+    setAgeConfirmed(value);
+    setError(null);
+    if (Object.keys(fieldErrors).length > 0) setFieldErrors(validateRegistrationForm({ ...form, confirmPassword, ageConfirmed: value }));
   }
 
   async function handleSubmit(event) {
     event.preventDefault();
     if (submitting.current) return;
     setError(null);
-    const values = { ...form, confirmPassword };
+    const values = { ...form, confirmPassword, ageConfirmed };
     const errors = validateRegistrationForm(values);
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
-      const first = firstInvalidField(errors, ['displayName', 'email', 'password', 'confirmPassword']);
+      const first = firstInvalidField(errors, ['displayName', 'email', 'password', 'confirmPassword', 'ageConfirmed']);
       if (first) event.currentTarget.elements[first]?.focus();
       return;
     }
@@ -50,7 +57,7 @@ export default function RegisterPage() {
     submitting.current = true;
     setBusy(true);
     try {
-      await register({ displayName: form.displayName.trim(), email: form.email.trim(), password: form.password });
+      await register({ displayName: form.displayName.trim(), email: form.email.trim(), password: form.password, ageConfirmed });
       setSubmitted(true);
     } catch (submitError) {
       setError(submitError);
@@ -115,6 +122,11 @@ export default function RegisterPage() {
           {showPassword ? <EyeOff size={16} aria-hidden="true" /> : <Eye size={16} aria-hidden="true" />}
           {showPassword ? t('Ẩn mật khẩu') : t('Hiện mật khẩu')}
         </button>
+        <label className="mt-3 mb-2" htmlFor="register-age">
+          <input id="register-age" name="ageConfirmed" type="checkbox" checked={ageConfirmed} onChange={(event) => updateAgeConfirmed(event.target.checked)} required aria-invalid={Boolean(fieldErrors.ageConfirmed)} aria-describedby={fieldErrors.ageConfirmed ? 'register-age-error' : undefined} />
+          <span>{t('Tôi từ 16 tuổi trở lên.')}</span>
+        </label>
+        <FieldValidationMessage id="register-age-error">{fieldErrors.ageConfirmed}</FieldValidationMessage>
         <Button type="submit" disabled={busy} className="button-wide">
           {busy ? t('Đang gửi…') : t('Tạo tài khoản')}
         </Button>

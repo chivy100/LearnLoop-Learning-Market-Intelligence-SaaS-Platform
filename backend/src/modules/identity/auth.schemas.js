@@ -65,6 +65,8 @@ export const registerBodySchema = z
     email: normalizedEmailSchema,
     password: z.string(),
     displayName: z.string().trim().min(1).max(120),
+    // Stated by the person: LearnLoop accounts are for people aged 16 or older.
+    ageConfirmed: z.literal(true),
   })
   .superRefine((data, ctx) => {
     zodValidateNewPassword(

@@ -33,7 +33,7 @@ export function createFoundationApp({
   app.set('trust proxy', config?.TRUST_PROXY ?? false);
 
   app.use(requestIdMiddleware);
-  if (accessLog && logger) app.use(createAccessLogMiddleware({ logger }));
+  if (accessLog && logger) app.use(createAccessLogMiddleware({ logger, onlyProblems: accessLog === 'problems' }));
   app.use(createSecurityHeadersMiddleware({ appEnv: config?.APP_ENV ?? 'development' }));
   // Answers carry personal data and sign-in tokens, so no browser or proxy may keep a copy.
   app.use('/api', (_req, res, next) => { res.set('Cache-Control', 'no-store'); next(); });
