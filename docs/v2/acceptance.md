@@ -16,7 +16,8 @@ Trạng thái của từng nhóm chức năng mới và những gì còn phải 
 | Làm bài | Tự lưu, tải lại vẫn giữ câu trả lời, tự nộp khi hết giờ | Có | Bấm thử, trừ phần hết giờ | |
 | Chấm bài | Cho điểm, nhận xét, trả kết quả, yêu cầu làm lại, sửa điểm | Có | Bấm thử cho điểm và trả kết quả | |
 | Kết quả thành trạng thái kỹ năng | Đạt bài có người chấm thì kỹ năng ghi "đã đánh giá" | Có | Bấm thử | |
-| Hồ sơ | Chọn ai thấy từng phần, mặc định riêng tư | Có | Mở xem | Danh bạ thành viên, theo dõi nhau |
+| Hồ sơ | Chọn ai thấy từng phần, mặc định riêng tư | Có | Mở xem | |
+| Danh bạ và theo dõi | Tự bật có tên trong danh bạ; tìm theo tên, kỹ năng; theo dõi, xem bài mới, gỡ người theo dõi | Có | Bấm thử | |
 | Cộng đồng | Định dạng, ảnh, tệp, thẻ, bản nháp, lưu bài, báo cáo bài và thành viên | Có | Mở xem | Khiếu nại quyết định kiểm duyệt |
 | Lời mời vào tổ chức | Mời qua email hoặc liên kết, hết hạn, thu hồi, nhận hoặc từ chối | Có | Mở xem | |
 | Cài đặt và hạn mức tổ chức | Tên, logo, số chỗ, dung lượng | Có | Mở xem | Gói dịch vụ, thanh toán, xóa và xuất dữ liệu cả tổ chức |

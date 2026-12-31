@@ -153,6 +153,7 @@ export default function PersonalGrowthPage() {
           skillsVisibility: data?.skillsVisibility ?? 'private',
           activityVisibility: data?.activityVisibility ?? 'private',
           photoVisibility: data?.photoVisibility ?? 'private',
+          directoryVisibility: data?.directoryVisibility ?? 'private',
         }));
       }
       if (section === 'goals') {

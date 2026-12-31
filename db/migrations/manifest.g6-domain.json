@@ -477,6 +477,17 @@
       "reason": "Learning materials: modules, parts, sharing with classes, progress of a learner"
     },
     {
+      "id": "036_member_directory",
+      "kind": "migration",
+      "file": "036_member_directory.sql",
+      "status": "ACTIVE",
+      "sha256": "2c8a4ca74ce4ef172f0109a6fc1710d38a46be19d1b474b8979bf8e012bd0272",
+      "dependsOn": [
+        "035_learning_materials"
+      ],
+      "reason": "Member directory by consent and following between members of a shared study group"
+    },
+    {
       "id": "batch-007-scheduled-p3-snapshots",
       "kind": "scope",
       "file": null,

@@ -203,6 +203,7 @@ export function createPersonalGrowthService({
     headlineVisibility: row?.headline_visibility ?? 'private', bioVisibility: row?.bio_visibility ?? 'private',
     interestsVisibility: row?.interests_visibility ?? 'private', skillsVisibility: row?.skills_visibility ?? 'private',
     activityVisibility: row?.activity_visibility ?? 'private', photoVisibility: row?.photo_visibility ?? 'private',
+    directoryVisibility: row?.directory_visibility ?? 'private',
     avatar: picture(row?.avatar), cover: picture(row?.cover), updatedAt: row?.updated_at ?? null,
   });
 
@@ -240,6 +241,8 @@ export function createPersonalGrowthService({
           ...(interests.length ? { interests } : {}),
           ...(shown('interests') && profile.languages ? { languages: profile.languages } : {}),
           ...(skills.length ? { skills } : {}),
+          // Only a listed member can be followed; nobody follows themselves.
+          ...(shown('directory') && String(target.id) !== String(viewerUserId) ? { followed: await repository.isFollowing(tx, { followerId: viewerUserId, followedId: target.id }) } : {}),
           ...(shown('activity') ? { activity: await repository.communityActivity(tx, { targetUserId: target.id, viewerUserId }) } : {}),
         };
       });

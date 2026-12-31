@@ -30,6 +30,7 @@ export const profilePatchSchema = z.strictObject({
   skillsVisibility: visibility.optional(),
   activityVisibility: visibility.optional(),
   photoVisibility: visibility.optional(),
+  directoryVisibility: visibility.optional(),
   // A file uploaded just before saving; null takes the picture away.
   avatarFileId: z.string().uuid().nullable().optional(),
   coverFileId: z.string().uuid().nullable().optional(),

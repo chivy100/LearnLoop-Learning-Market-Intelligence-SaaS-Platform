@@ -71,6 +71,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON learnloop_dev.learning_journals TO 'lear
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.learning_pulses TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.market_report_sources TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.market_reports TO 'learnloop_app'@'localhost';
+GRANT SELECT, INSERT, DELETE ON learnloop_dev.member_follows TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.membership_roles TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT, UPDATE ON learnloop_dev.membership_scoped_shares TO 'learnloop_app'@'localhost';
 GRANT SELECT, INSERT ON learnloop_dev.moderation_actions TO 'learnloop_app'@'localhost';

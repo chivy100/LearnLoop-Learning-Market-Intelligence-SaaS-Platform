@@ -56,6 +56,7 @@ export const NOTIFICATION_EVENTS = Object.freeze({
   TAXONOMY_PROPOSAL_WAITING: event([], { once: true }),
   TAXONOMY_PROPOSAL_DECIDED: event(['status', 'term']),
   // Community.
+  MEMBER_FOLLOWED: event([], { once: true }),
   GROUP_JOIN_REQUESTED: event(['groupId', 'groupName'], { once: true }),
   GROUP_JOIN_APPROVED: event(['groupId', 'groupName']),
   GROUP_JOIN_REJECTED: event(['groupName']),
@@ -86,7 +87,7 @@ export const NOTIFICATION_EVENTS = Object.freeze({
 
 /** Notices a person may turn off. Anything about the account, roles or a decision on their own work is not listed. */
 export const OPTIONAL_CATEGORIES = Object.freeze({
-  community_activity: Object.freeze(['GROUP_COMMENT_RECEIVED', 'GROUP_ARCHIVED', 'GROUP_RESTORED', 'REPORT_HANDLED']),
+  community_activity: Object.freeze(['MEMBER_FOLLOWED', 'GROUP_COMMENT_RECEIVED', 'GROUP_ARCHIVED', 'GROUP_RESTORED', 'REPORT_HANDLED']),
   organization_updates: Object.freeze(['PROPOSAL_UPDATED', 'PROPOSAL_DONE', 'OUTCOME_PUBLISHED']),
   learning_materials: Object.freeze(['LEARNING_SHARED']),
   assessment_reminders: Object.freeze(['ASSESSMENT_DUE_SOON']),

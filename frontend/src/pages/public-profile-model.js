@@ -32,6 +32,8 @@ export function extractPublicProfileFields(dto) {
     ...(avatar ? { avatar } : {}),
     ...(cover ? { cover } : {}),
     ...(activity ? { activity } : {}),
+    // Present only for a listed member who is someone else.
+    ...(typeof dto.followed === 'boolean' ? { followed: dto.followed } : {}),
   });
 }
 

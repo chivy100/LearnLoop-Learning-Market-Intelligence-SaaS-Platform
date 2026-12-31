@@ -66,6 +66,9 @@ import {
   COMMUNITY_CLOSURE_PARTICIPANT_NAME,
   createCommunityClosureParticipant,
 } from '../modules/community/community-closure.participant.js';
+import { createPeopleRepository } from '../modules/community/people.repository.js';
+import { createPeopleRouter } from '../modules/community/people.routes.js';
+import { createPeopleService } from '../modules/community/people.service.js';
 import { createCommunityRouter, createPlatformModerationRouter } from '../modules/community/community.routes.js';
 import { createLearningPulseRepository } from '../modules/support/learning-pulse.repository.js';
 import { createLearningPulseService } from '../modules/support/learning-pulse.service.js';
@@ -450,6 +453,8 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
   const communityService = createCommunityService({ dbGateway, coordinator, auditWriter, fileService });
   fileService.allow('post_image', communityService.mayOpenPostFile);
   fileService.allow('post_document', communityService.mayOpenPostFile);
+  const peopleService = createPeopleService({ dbGateway, repository: createPeopleRepository(), notifier: createNotificationWriter() });
+  const peopleRouter = createPeopleRouter({ peopleService, authenticateMiddleware, rateLimiters, now });
   const communityRouter = createCommunityRouter({ communityService, authenticateMiddleware, rateLimiters, now });
   const platformModerationRouter = createPlatformModerationRouter({ communityService, authenticateMiddleware, rateLimiters, now });
   const learningPulseService = createLearningPulseService({
@@ -589,6 +594,7 @@ export function createAppRuntime({ config, logger, mailer = null, now = () => ne
       app.use('/api/v1/orgs', orgAssessmentRouter);
       app.use('/api/v1/orgs', learningRouter);
       app.use('/api/v1/orgs', orgAuditViewerRouter);
+      app.use('/api/v1/community/people', peopleRouter);
       app.use('/api/v1/community', communityRouter);
       app.use('/api/v1/orgs', orgFeedbackRouter);
       app.use('/api/v1/orgs', recipientLookupRouter);

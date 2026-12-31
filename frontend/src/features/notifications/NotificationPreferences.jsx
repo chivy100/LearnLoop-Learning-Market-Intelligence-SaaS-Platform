@@ -6,7 +6,7 @@ import { SkeletonCardList } from '../../components/ui/skeleton.jsx';
 import { t } from '../../i18n/locale.js';
 
 const CATEGORIES = Object.freeze({
-  community_activity: t('Bình luận mới và thay đổi trong nhóm học tập'),
+  community_activity: t('Bình luận, người theo dõi mới và thay đổi trong nhóm học tập'),
   organization_updates: t('Cập nhật đề xuất và kết quả cải tiến của tổ chức'),
   learning_materials: t('Tài liệu học mới được chia sẻ với bạn'),
   assessment_reminders: t('Nhắc bài được giao sắp đến hạn'),

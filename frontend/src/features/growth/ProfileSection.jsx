@@ -28,6 +28,7 @@ export default function ProfileSection({ busy, clearFields, field, form, setForm
   const [uploading, setUploading] = useState(false);
   // Only the community setting opens a part to others; any older value counts as private.
   const shown = (name) => ((form[name] ?? state.profile?.[name]) === 'public_in_community' ? 'public_in_community' : 'private');
+  const listed = shown('directoryVisibility') === 'public_in_community';
   const anyShared = PARTS.some(([name]) => shown(name) !== 'private');
   const picture = (key) => (form[key] !== undefined ? form[key] : state.profile?.[key] ?? null);
   const interests = splitInterests(form.interests);
@@ -61,7 +62,7 @@ export default function ProfileSection({ busy, clearFields, field, form, setForm
           className="mt-5 grid gap-4"
           onSubmit={(e) => {
             if (problem) { e.preventDefault(); return; }
-            submit(e, () => growthApi.patchProfile(profilePayload(form, shown, PARTS.map(([name]) => name))), () => clearFields('avatar', 'cover'));
+            submit(e, () => growthApi.patchProfile(profilePayload(form, shown, [...PARTS.map(([name]) => name), 'directoryVisibility'])), () => clearFields('avatar', 'cover'));
           }}
         >
           <div className="grid gap-4 md:grid-cols-2">
@@ -92,6 +93,10 @@ export default function ProfileSection({ busy, clearFields, field, form, setForm
             ))}
             <p className="fine-print mt-0">{t('Công khai trong cộng đồng nghĩa là thành viên chung nhóm học tập với bạn xem được.')}</p>
           </fieldset>
+          <label className="flex items-start gap-3 rounded-xl border border-hairline p-4 text-sm">
+            <input type="checkbox" name="profile_directory" className="mt-0.5 size-5 shrink-0 accent-teal-700" checked={listed} onChange={(event) => set('directoryVisibility')(event.target.checked ? 'public_in_community' : 'private')} />
+            <span><strong className="block">{t('Có tên trong danh bạ thành viên')}</strong><span className="text-muted">{t('Người chung nhóm học tập tìm thấy tên bạn cùng những phần bạn để công khai, và theo dõi được bạn. Tắt đi là tên bạn biến mất khỏi danh bạ ngay.')}</span></span>
+          </label>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="submit" disabled={busy || uploading || Boolean(problem)}>{t('Lưu hồ sơ')}</Button>
             {publicId && <Link className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-teal-700 underline" to={`/profiles/${publicId}`}><Eye size={16} aria-hidden="true" />{t('Xem như người khác')}</Link>}

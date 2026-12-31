@@ -53,6 +53,7 @@ const HelpReplayPage = lazy(ahead(() => import('./pages/HelpReplayPage.jsx')));
 const PersonalGrowthPage = lazy(ahead(() => import('./pages/PersonalGrowthPage.jsx')));
 const EvidenceReviewPage = lazy(ahead(() => import('./pages/EvidenceReviewPage.jsx')));
 const PublicProfilePage = lazy(ahead(() => import('./pages/PublicProfilePage.jsx')));
+const PeoplePage = lazy(ahead(() => import('./features/community/PeoplePage.jsx')));
 const SavedPostsPage = lazy(ahead(() => import('./pages/SavedPostsPage.jsx')));
 const SharedJournalPage = lazy(ahead(() => import('./pages/SharedJournalPage.jsx')));
 const SharedJournalsInboxPage = lazy(ahead(() => import('./pages/SharedJournalsInboxPage.jsx')));
@@ -166,6 +167,7 @@ function RouteTree() {
             <Route path="/notifications" element={<NotificationsPage />} />
             <Route path="/settings/account" element={<AccountSettingsPage />} />
             <Route path="/profiles/:publicUserRef" element={<PublicProfilePage />} />
+            <Route path="/community/people" element={<PeoplePage />} />
             <Route path="/community/saved" element={<SavedPostsPage />} />
             <Route path="/orgs/:orgId/shared-journals" element={<SharedJournalsInboxPage />} />
             <Route path="/orgs/:orgId/shared-journals/:journalId" element={<SharedJournalPage />} />

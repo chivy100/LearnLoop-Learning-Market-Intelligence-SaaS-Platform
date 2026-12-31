@@ -40,6 +40,7 @@ const PROFILE_COLUMNS = Object.freeze({
   skillsVisibility: 'skills_visibility',
   activityVisibility: 'activity_visibility',
   photoVisibility: 'photo_visibility',
+  directoryVisibility: 'directory_visibility',
   avatarFileId: 'avatar_file_id',
   coverFileId: 'cover_file_id',
 });
@@ -47,7 +48,7 @@ const PROFILE_COLUMNS = Object.freeze({
 const pictureOf = (column, name) => `(SELECT JSON_OBJECT('fileId', f.public_id, 'name', f.original_name, 'mediaType', f.media_type, 'byteSize', f.byte_size, 'width', f.width, 'height', f.height)
       FROM stored_files f WHERE f.id = lp.${column} AND f.deleted_at IS NULL) AS ${name}`;
 const PROFILE_SELECT = `SELECT lp.user_id, lp.headline, lp.bio, lp.interests, lp.languages, lp.headline_visibility, lp.bio_visibility,
-      lp.interests_visibility, lp.skills_visibility, lp.activity_visibility, lp.photo_visibility, lp.avatar_file_id, lp.cover_file_id,
+      lp.interests_visibility, lp.skills_visibility, lp.activity_visibility, lp.photo_visibility, lp.directory_visibility, lp.avatar_file_id, lp.cover_file_id,
       ${pictureOf('avatar_file_id', 'avatar')}, ${pictureOf('cover_file_id', 'cover')}, lp.updated_at
    FROM learner_profiles lp WHERE lp.user_id = ? LIMIT 1`;
 
@@ -354,6 +355,11 @@ export function createGrowthRepository() {
     async findLearnerProfile(tx, ownerUserId) {
       const [rows] = await tx.execute(PROFILE_SELECT, [ownerUserId]);
       return rows[0] ?? null;
+    },
+
+    async isFollowing(tx, { followerId, followedId }) {
+      const [rows] = await tx.execute('SELECT 1 FROM member_follows WHERE follower_user_id = ? AND followed_user_id = ? LIMIT 1', [followerId, followedId]);
+      return rows.length > 0;
     },
 
     /** Skills the owner chose to show: what they are and how they were checked, nothing else. */

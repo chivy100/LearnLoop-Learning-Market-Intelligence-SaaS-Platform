@@ -8,6 +8,7 @@ import StatusNotice from '../components/ui/status-notice.jsx';
 import { StoredImage } from '../components/ui/stored-file.jsx';
 import { buttonStyles } from '../components/ui/button.jsx';
 import { cleanSyntheticTitle } from '../components/ui/display-hygiene.js';
+import { FollowButton } from '../features/community/PeoplePage.jsx';
 import MemberAvatar from '../features/community/MemberAvatar.jsx';
 import { formatTimestamp } from '../features/community/community-shared.js';
 import { SKILL_LEVEL_LABELS, VERIFICATION_LABELS } from '../features/growth/growth-shared.js';
@@ -76,6 +77,7 @@ export default function PublicProfilePage() {
               <MemberAvatar fileId={profile.avatar?.fileId} name={profile.displayName} size="lg" />
               <h1 id="public-profile-title" className="font-editorial min-w-0 break-words">{profile.displayName}</h1>
             </div>
+            {profile.followed !== undefined && <div className="mt-3 flex"><FollowButton userId={publicUserRef} name={profile.displayName} followed={profile.followed} onChanged={(followed) => setProfile((current) => ({ ...current, followed }))} /></div>}
             {profile.headline ? (
               <p className="mt-2 text-lg font-medium text-text-secondary break-words">{profile.headline}</p>
             ) : (

@@ -2,7 +2,7 @@ import ListControls from '../components/ui/list-controls.jsx';
 import { useListQuery } from '../components/ui/use-list-query.js';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { Bookmark, MessageSquarePlus, Plus, ShieldCheck } from 'lucide-react';
+import { Bookmark, MessageSquarePlus, Plus, ShieldCheck, UsersRound } from 'lucide-react';
 import { communityApi } from '../api/community.js';
 import { useAuth } from '../auth/AuthProvider.jsx';
 import CanonicalErrorAlert from '../components/CanonicalErrorAlert.jsx';
@@ -260,7 +260,10 @@ export default function CommunityPage() {
               </Button>
             )}
             {!groupId && status === 'authenticated' && (
-              <Link className="button button-secondary" to="/community/saved"><Bookmark size={15} aria-hidden="true" /><span>{t('Bài đã lưu')}</span></Link>
+              <span className="flex flex-wrap gap-2">
+                <Link className="button button-secondary" to="/community/people"><UsersRound size={15} aria-hidden="true" /><span>{t('Danh bạ thành viên')}</span></Link>
+                <Link className="button button-secondary" to="/community/saved"><Bookmark size={15} aria-hidden="true" /><span>{t('Bài đã lưu')}</span></Link>
+              </span>
             )}
             {!groupId && status === 'authenticated' && (
               <Button

@@ -309,6 +309,19 @@ Mounted under `/api/v1/orgs`:
 | `GET` | `/api/v1/community/groups/:groupId/member-reports` | `group_owner`, `group_moderator` | Báo cáo về thành viên (`status`); không gồm báo cáo về chính người đang xem |
 | `POST` | `/api/v1/community/groups/:groupId/member-reports/:reportId/decision` | `group_owner`, `group_moderator` | `decision`: `resolved` hoặc `dismissed`, kèm `note`. Không tự quyết báo cáo mình gửi |
 
+#### Danh bạ và theo dõi thành viên
+
+Tất cả cần đăng nhập, nằm dưới `/api/v1/community/people`. Chỉ thấy người đang chung nhóm học tập và đã tự bật `directoryVisibility` trong hồ sơ; mỗi dòng chỉ có những phần người đó để công khai.
+
+| Method | Path | Mô tả |
+|---|---|---|
+| `GET` | `/` | Danh bạ (`q`, `skill`, `sortBy`, `sortOrder`, `limit`, `offset`) |
+| `GET` | `/status` | Mình có tên trong danh bạ hay không |
+| `GET` | `/following`, `/followers` | Người mình theo dõi, người theo dõi mình |
+| `GET` | `/feed` | Bài của người mình theo dõi, trong các nhóm mình đọc được |
+| `PUT`, `DELETE` | `/:userId/follow` | Theo dõi hoặc bỏ theo dõi. `404` khi người đó không có trong danh bạ của mình |
+| `DELETE` | `/followers/:userId` | Gỡ một người đang theo dõi mình |
+
 ### 3.9. Onboarding & Contextual Dismissals
 | Method | Path | Auth | Mô tả |
 |---|---|---|---|
@@ -773,6 +786,14 @@ Trả về `201`:
 | POST | `/api/v1/community/groups/:groupId/restore` |
 | GET | `/api/v1/community/groups/:groupId/tags` |
 | GET | `/api/v1/community/groups/mine` |
+| GET | `/api/v1/community/people` |
+| DELETE | `/api/v1/community/people/:userId/follow` |
+| PUT | `/api/v1/community/people/:userId/follow` |
+| GET | `/api/v1/community/people/feed` |
+| GET | `/api/v1/community/people/followers` |
+| DELETE | `/api/v1/community/people/followers/:userId` |
+| GET | `/api/v1/community/people/following` |
+| GET | `/api/v1/community/people/status` |
 | POST | `/api/v1/community/reports` |
 | DELETE | `/api/v1/files/:fileId` |
 | GET | `/api/v1/files/:fileId` |

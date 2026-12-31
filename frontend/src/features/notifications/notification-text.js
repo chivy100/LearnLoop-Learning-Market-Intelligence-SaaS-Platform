@@ -123,6 +123,7 @@ const DESCRIBE = Object.freeze({
   EVIDENCE_WAITING: (item, organization) => ({ text: t('Bạn có minh chứng mới cần duyệt tại {organization}.', { organization }), to: orgPage(item, 'reviews/evidence') }),
   EVIDENCE_REVIEWED: (item, organization) => ({ text: evidenceReviewed(item.params.outcome, organization), to: '/growth/skills' }),
   JOURNAL_SHARED: (item, organization) => ({ text: t('Một người học tại {organization} đã chia sẻ nhật ký với bạn.', { organization }), to: orgPage(item, `shared-journals/${encodeURIComponent(item.params.journalId)}`) }),
+  MEMBER_FOLLOWED: () => ({ text: t('Có người mới theo dõi bạn.'), to: '/community/people?tab=followers' }),
   GROUP_JOIN_REQUESTED: ({ params }) => ({ text: t('Có người xin tham gia nhóm {group}.', { group: params.groupName }), to: groupPage(params) }),
   GROUP_JOIN_APPROVED: ({ params }) => ({ text: t('Bạn đã được nhận vào nhóm {group}.', { group: params.groupName }), to: groupPage(params) }),
   GROUP_JOIN_REJECTED: ({ params }) => ({ text: t('Yêu cầu tham gia nhóm {group} chưa được chấp nhận.', { group: params.groupName }) }),
